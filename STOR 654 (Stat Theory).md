@@ -1677,3 +1677,107 @@ $$M \le \inf_d \sup_\theta R(\theta,d) \le \sup_\theta R(\theta,d^*) \le M$$
 - **An unbiased estimating function need not have an unbiased root.** Unbiasedness of $U$ at the true $\theta$ doesn't carry over to its root, which is typically a nonlinear function of the data.
 - HW10 3: $T_2 = \frac{\sum X_i^2}{2S}$, $E(T_2\mid S) = \frac{S}{n+1}$, $E_\theta T_2 = \frac{n\theta}{n+1}$, so $b_n = \frac{n+1}{n}$ makes $b_nT_2$ unbiased.
 
+11/19
+## Hypothesis Testing
+$H_{0}:\theta\in\Theta_{0}$ and $H_{1}:\theta\in\Theta_{1}$
+$\delta(X)\in[0,1]$, $\beta(\theta)=\mathbb{E}_{\theta}\delta(X)$
+Level $\alpha$ test: $\beta(\theta)\leq\alpha,\;\forall\theta\in\Theta_{0}$
+Size $\alpha$ test: $\sup\limits_{\theta\in\Theta_{0}}\beta(\theta)=\alpha$
+Usual approach: select $\alpha$, consider level $\alpha$ tests
+$\delta(X)=\alpha$ size $\alpha$ test but not a good one
+### Likelihood Ratio Test
+$X\sim f(x|\theta)$, $\theta\in\Theta$, $H_{0}:\theta\in\Theta_{0}$,$H_{1}:\theta\not\in\Theta_{0}$ and $\alpha$ selected
+Compute $$
+\lambda(X)=\frac{\sup\limits_{\theta\in\Theta_{0}} f(x|\theta)}{\sup\limits_{\theta\in\Theta} f(x|\theta)}
+$$
+Thus, $0\leq\lambda(x)\leq1$ and if $\lambda(x)$ closer to 1 supports $H_{0}$ and closer to 0 supports $H_{1}$
+Define $\delta(X)=1$ if $\lambda(x)\leq c$ and $\delta(X)=0$ if $\lambda(x)>c$
+The threshold $c$ is selected so that the test has level $\alpha$
+
+Example: $X_{1},\dots,X_{n}\overset{\text{iid}}{\sim}N(\mu,\sigma^{2})$ with $\sigma^{2}$ known
+$H_{0}:\mu=\mu_{0},H_{1}:\mu\neq \mu_{0}$ and $\alpha=0.05$
+Thus, $$\lambda(x)=\frac{\exp\left( -\frac{\sum(x_{i}-\mu_{0})^{2}}{2\sigma^{2}} \right)}{\exp\left( -\frac{\sum(x_{i}-\bar{x})^{2}}{2\sigma^{2}} \right)}=\frac{\exp\left( -\frac{\sum(x_{i}-\bar{x}+\bar{x}-\mu_{0})^{2}}{2\sigma^{2}} \right)}{\exp\left( -\frac{\sum(x_{i}-\bar{x})^{2}}{2\sigma^{2}} \right)}=\exp\left( -\frac{n(\bar{x}-\mu_{0})^{2}}{2\sigma^{2}} \right)\leq c$$
+Thus, $(\bar{x}-\mu_{0})^{2}\geq-\frac{2\sigma^{2}}{n}\log c\iff|\bar{x}-\mu_{0}|\geq d$
+So to get size $\alpha$ test we need $\alpha=\mathbb{P}_{\mu_{0}}(|\bar{X}-\mu_{0}|>d)=\mathbb{P}_{\mu_{0}}\left(\left| \frac{(\bar{x}-\mu_{0})}{\frac{\sigma}{\sqrt{ n }}}\right|> \frac{d\sigma}{\sqrt{ n }} \right)=\mathbb{P}(|Z|>q)=0.05\implies q=1.96$
+
+So LRT is the usual result that we reject $H_{0}$ if $\left| \frac{(\bar{x}-\mu_{0})}{\frac{\sigma}{\sqrt{ n }}}\right|\geq1.96$
+$\beta(\mu)=\mathbb{P}_{\mu}\left(\left| \frac{(\bar{x}-\mu_{0})}{\frac{\sigma}{\sqrt{ n }}}\right|>1.96\right)=1-\mathbb{P}\left( -1.96+\frac{\mu-\mu_{0}}{\frac{\sigma}{\sqrt{ n }}}<Z<1.96-\frac{\mu-\mu_{0}}{\frac{\sigma}{\sqrt{ n }}} \right)$
+This test is unbiased.
+
+Now if $\sigma^{2}$ was unknown then our likelihood ratio changes to $$\lambda(x)=\frac{\sup\limits_{\sigma^{2}}f(x|\mu_{0},\sigma^{2})}{\sup\limits_{\mu,\sigma^{2}}f(x|\mu,\sigma^{2})}$$The key to notice is that in the numerator we are just suping over $\sigma^{2}$ since we are testing $\mu=\mu_{0}$, but in denominator we sup over both parameters.
+
+Example: $X_{1},\dots,X_{n}\overset{\text{iid}}{\sim}Exp(\lambda_{x})$ and $Y_{1},\dots,Y_{m}\overset{\text{iid}}{\sim}Exp(\lambda_{y})$ and $H_{0}:\lambda_{x}=\lambda_{y}$
+$f(x,y)=\lambda_{x}^{n}e^{-\lambda_{x}\sum x_{i}}\lambda_{y}^{m}e^{-\lambda_{y}\sum y_{i}}$ thus our LRT is
+$$
+\lambda(x,y)= \frac{\sup\limits_{\lambda}f(x,y|\lambda,\lambda)}{\sup\limits_{\lambda_{x},\lambda_{y}}f(x,y)|\lambda_{x},\lambda_{y} }
+$$
+Under the full model our MLE is $\hat{\lambda}_{x}=\frac{n}{\sum x_{i}},\hat{\lambda}_{y}=\frac{m}{\sum y_{i}}$
+Consider the null $\lambda_{x}=\lambda_{y}=\lambda$ then $\hat{\lambda}=\frac{n+m}{\sum x_{i}+\sum y_{i}}$
+Thus, $$
+\lambda(x,y)=\frac{\left( \frac{n+m}{\sum x_{i}+\sum y_{i}} \right)^{n+m}}{\left( \frac{n}{\sum x_{i}} \right)^{n}\left( \frac{m}{\sum y_{i}} \right)^{m}}=\left( \frac{\sum x_{i}}{\sum x_{i}+\sum y_{i}} \right)^{n}\left( \frac{\sum y_{i}}{\sum x_{i}+\sum y_{i}} \right)^{m}\left( \frac{(n+m)^{n+m}}{n^{n}m^{m}} \right)
+$$
+### Evaluating Tests
+Let $\mathcal{C}$ be a class of tests e.g. $\mathcal{C}=$all level 0.005 tests
+**Definition (UMP)**: A test $\delta\in\mathcal{C}$ is uniformly most powerful class $\mathcal{C}$ test if for any other $\bar{\delta}\in \mathcal{C}$ we have $\beta_{\delta}(\theta)\geq\beta_{\bar{\delta}}(\theta),\;\forall\theta\in\Theta_{1}$
+#### Simple vs Simple Test
+$\Theta_{i}$ is called simple if it is a singleton
+$\Theta_{i}$ is called composite otherwise
+We will consider $H_{0}:\theta=\theta_{0}$ and $H_{1}:\theta=\theta_{1}$ (simple vs simple)
+#### Neyman-Pearson Lemma
+**Definition (SLRT)**: The simple likelihood ratio test (SLRT) says $\delta(x)$ is SLRT if $$
+\delta(X)=\begin{cases}
+1 & \text{if }f(x|\theta_{1})>kf(x|\theta_{0}) \\
+0 & \text{if }f(x|\theta_{1})<kf(x|\theta_{0})
+\end{cases}
+$$
+Leaving equal case unresolved.
+Size $\alpha=\mathbb{E}_{0}\delta(x)=\int\delta(x)f(x|\theta_{0})dx$
+
+**Neyman-Pearson Lemma**: For $X\sim f(x|\theta),H_{0}:\theta=\theta_{0},H_{1}:\theta=\theta_{1}$
+a. Any size $\alpha$ SLRT is a level $\alpha$ UMP
+b. For any $\alpha\in(0,1)$ there exists SLRT size $\alpha$
+c. Any level $\alpha$ UMP is size $\alpha$ SLRT
+
+>Basically just saying that SLRT is always the best (a,c) and it always exists (b) and the best is always SLRT so you don't need to consider anything other than SLRT (c)
+
+
+11/24
+## Neyman-Pearson Lemma
+$H_{0}:\theta=\theta_{0}$ and $H_{1}:\theta=\theta_{1}$ (simple vs simple)
+**Theorem (N-P)**:
+a. SLRT of size $\alpha\in(0,1)$ is UMP of level $\alpha$ (So if I look among all the tests with level $\alpha$, then SLRT has the most power)
+b. For any $\alpha$ there exists a SLRT of size $\alpha$
+c. Any UMP level $\alpha$ test is SLRT size $\alpha$ (Makes this an if and only if statement essentially because of a)
+Proof: Let $\delta$ be SLRT size $\alpha$.
+a. We need to prove that for any other level $\alpha$ test $\delta^{*}$ we have $\mathbb{E}_{\theta_{1}}\delta^{*}\leq \mathbb{E}_{\theta_{1}}\delta$:
+$0\leq \int(\delta(x)-\delta^{*}(x))(f(x|\theta_{1})-kf(x|\theta_{0}))dx=\int_{\{ f(x|\theta_{1})-kf(x|\theta_{0})>0 \}}(1-\delta^{*}(x))(f(x|\theta_{1})-kf(x|\theta_{0}))dx+\int_{\{ f(x|\theta_{1})-kf(x|\theta_{0})<0 \}}(0-\delta^{*}(x))(f(x|\theta_{1})-kf(x|\theta_{0}))dx+\int_{\{ f(x|\theta_{1})-kf(x|\theta_{0})=0 \}}(\delta(x)-\delta^{*}(x))0dx$ 
+Hence $0\leq(*)=\mathbb{E}_{\theta_{1}}\delta(X)-\mathbb{E}_{\theta_{1}}\delta^{*}(X)-k(\mathbb{E}_{\theta_{0}}\delta(X)-\mathbb{E}_{\theta_{0}}\delta^{*}(X))\implies\mathbb{E}_{\theta_{1}}\delta^{*}\leq \mathbb{E}_{\theta_{1}}\delta$
+
+b. Used graph and considered cases of continuity vs jumps. Pic on phone 11/24 9:56.
+c. Let $\delta^{*}$ be a UMP of level $\alpha$. Because of (b) there exists SLRT $\delta$ of size $\alpha$ $\implies(*)$ (from part a) $=0$ hence $\delta^{*}$ is SLRT. We are not claiming they are the same though because they can be different at equality.
+
+Example 1: $X_{1},\dots,X_{n}\overset{\text{iid}}{\sim}N(\mu,\sigma^{2})$ with known variance
+We test $H_{0}:\mu=\mu_{0}$ and $H_{1}:\mu=\mu_{1}$ with $(\mu_{1}>\mu_{0})$
+From SLRT we get $f(x|\mu_{1})>kf(x|\mu_{0})\implies \sum(x_{i}-\mu_{0})^{2}-\sum(x_{i}-\mu_{1})^{2}>c\iff2\sum x_{i}(\mu_{1}-\mu_{0})+\mu_{0}^{2}-\mu_{1}^{2}>c\iff \sum x_{i}>d\iff \frac{\sum(x_{i}-\mu_{0})}{\sqrt{ n }\sigma}>z$
+So we pick $z$ so that $\alpha=\mathbb{P}_{\mu_{0}}\left( \frac{\sum(x_{i}-\mu_{0})}{\sqrt{ n }\sigma}>z \right)$.
+Notice that this means we have UMP level $\alpha$ test for testing $H_{0}:\mu=\mu_{0}$ vs $H_{1}:\mu>\mu_{0}$. We proved it for simple vs simple case, but our answer is the same for any $\mu=\mu_{1}>\mu_{0}$ so we have a UMP test for the more complex one sided test.
+Moreover, $\mathbb{P}_{\mu}\left( \sum \frac{x_{i}-\mu_{0}}{\sigma \sqrt{ n }} > z\right)$ is monotone increasing in $\mu$ so $\sup\limits_{\mu\leq \mu_{0}}\mathbb{P}_{\mu}\left( \frac{\sum x_{i}-\mu_{0}}{\sqrt{ n }\sigma} \right)=\mathbb{P}_{\mu_{0}}\left( \frac{\sum x_{i}-\mu_{0}}{\sqrt{ n }\sigma} \right)$ that is the boundary is attained. Thus we have UMP level $\alpha$ test for $H_{0}:\mu\leq \mu_{0}$ vs $H_{1}:\mu>\mu_{0}$.
+>Thus we were able to extend from simple vs simple to composite vs composite tests
+
+Example: $X_{1},\dots,X_{10}\overset{\text{iid}}{\sim}Poisson(\lambda)$ with $H_{0}:\lambda=5$ and $H_{1}:\lambda=\lambda_{1}<5$ and $\alpha=0.05$
+SLRT gives $\delta=1$ if $\frac{\lambda_{1}^{\sum x_{i}}e^{-10\lambda_{1}}}{\prod x_{i}!}> \frac{k5^{\sum x_{i}}e^{-50}}{\prod x_{i}!}\implies \sum x_{i}\log\left( \frac{\lambda_{i}}{5} \right)>c\iff \sum x_{i}<d$. The inequality flips because $\log\left( \frac{\lambda_{1}}{5} \right)<0$. Now to find $d$ we have $\alpha=0.05=\mathbb{P}_{5}\left( \sum x_{i}<d \right)$ and note that if $\lambda=5$ then $\sum x_{i}\sim Pois(50)$. So if $d=38$ then $\mathbb{P}_{5}\left( \sum x_{i}<38 \right)=0.047$, but if we use $d=39$ then $\mathbb{P}_{5}\left( \sum x_{i}<39 \right)=0.065$. So $$
+\delta(X)=\begin{cases}
+1 & \sum x_{i}<38 \\
+\frac{0.05-0.047}{0.065-0.047} & \sum x_{i}=38 \\
+0 & \sum x_{i}>38
+\end{cases}
+$$
+So this is saying that we reject with probability $0.124$ if $\sum x_{i}=38$ and we always safe to reject if $\sum x_{i}<38$ and fail to reject if $\sum x_{i}>38$.
+
+## P-values
+Heuristically we think of a p-value as the largest $\alpha$ at which I would still reject. From that point of view it kind of tells you strength of evidence for rejection. This is not how it was actually defined though.
+**Definition (p-value)**: For $X\sim f(x|\theta)$ and $\theta\in\Theta$ with null $H_{0}:\theta\in\Theta_{0}$, $p(X)$ is a valid p-value if $\sup\limits_{\theta\in\Theta_{0}}\mathbb{P}_{\theta}(p(X)\leq\alpha)\leq\alpha$.
+Question: How to find valid useful p-values?
+Let $W(X)$  be a statistic that tends to have small values under null and large values under alternative. 
+**Theorem**: Let $W(X)$ be any statistic then, $p(X)=\sup\limits_{\theta\in\Theta_{0}}\mathbb{P}_{\theta}(W(X^{*})\geq W(X))$ is a valid p-value where $X$ is observed data (same $X$ passed into $p(X)$ and $X^{*}$ is independent random variable).
+Proof: Fix $\theta_{0}\in\Theta_{0}$ and let $F$ be a CDF of $-W(X^{*})$ where $X^{*}\sim f(x|\theta_{0})$. $\mathbb{P}_{\theta_{0}}(W(X^{*})\geq W(X))=\mathbb{P}_{\theta_{0}}(-W(X^{*})\leq-W(X))=F(-W(X))$. If $X\sim f(x|\theta_{0})$ then $\mathbb{P}_{\theta_{0}}(\mathbb{P}_{\theta_{0}}(X)\leq\alpha)=\mathbb{P}_{\theta_{0}}(F_{\theta_{0}}(-W(X))\leq\alpha)\leq\alpha$ (proved in a homework). Since $p(X)=\sup\limits_{\theta_{0}}p_{\theta_{0}}(X)$, we have $\mathbb{P}_{\theta_{0}}(p(X)\leq\alpha)\leq \mathbb{P}_{\theta_{0}}(p_{\theta_{0}}(X)\leq\alpha)\leq\alpha\implies \sup\limits_{\Theta_{0}}P_{\theta}(p(X)\leq\alpha)\leq\alpha$.

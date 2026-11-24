@@ -1484,3 +1484,88 @@ We know exact collinearity is problematic. For example, if $X=\left[ X_{1}\;X_{2
 Continuing the example instead of $X_{3}=\frac{1}{2}X_{1}+\frac{1}{2}X_{2}$ we have $X_{3}=\frac{1}{2}X_{1}+\frac{1}{2}X_{2}+\delta$ with $||\delta||_{2}$ small. Least squares will still "work" in this setting, but
 1. $(X^{T}X)^{-1}$ may be numerically instable
 2. Inference can become vacuous, $\sigma^{2}\gamma^{T}(X^{T}X)^{-1}\gamma$ can be very large for some $\gamma$. So you could still get CIs but they may be super big (hence vacuous).
+
+11/18
+Collinearity and Multicollinearity continued
+Throughout today for convenience assume our design matrix $X$ has had each column centered and scaled to have unit norm. Also assume no intercept, pre-center y ("pre" in the sense that we are centering around empirical mean before regression), and work with n-1 d.o.f.
+
+Consider approximate collinearity example from last class with $X=[X_{1}\;X_{2}\;X_{3}]$ where $X_{3}=\frac{1}{2}(X_{1}+X_{2})+\text{small perturbation}$ and $X_{1} \perp\!\!\!\perp X_{2}$.
+What can go right? Wrong?
+a. Least squares will still work, inference will be valid per usual
+b. We may have poor power. Can manifest in two ways
+	i. It might be hard to reject $H_{0}$ even when false
+	ii. Could also get very wide confidence intervals
+Suppose $X$ is such that $\mathrm{Cov}(\hat{\beta}_{i},\hat{\beta}_{j})=20$ (which is to say the two predictors are highly correlated). For which $\gamma$ will CI's for $\gamma^{T}\beta$ be very wide? Consider two $\gamma$'s, $\gamma_{1}=e_{i}+e_{j},\gamma_{2}=e_{i}-e_{j}$. We notice that $\mathrm{Var}(\gamma_{1}^{T}\beta)=\mathrm{Var}(\hat{\beta}_{i})+\mathrm{Var}(\hat{\beta}_{j})+2\mathrm{Cov}(\hat{\beta}_{i},\hat{\beta}_{j})$ but for $\gamma_{2}$ we have $\mathrm{Var}(\gamma_{2}^{T}\beta)=\mathrm{Var}(\hat{\beta}_{i})+\mathrm{Var}(\hat{\beta}_{j})-2\mathrm{Cov}(\hat{\beta}_{i},\hat{\beta}_{j})$ hence $\gamma_{1}$ has larger variance and has larger CIs.
+This is all to say that collinearity isn't always a problem. It really depends on what you want to do.
+
+Remedies (to collinearity)
+a. Do nothing
+b. Get more data
+c. Drop predictors to reduce collinearity, but you may do so at your peril
+d. Change your experimental design (change $X$ if you have ability to)
+e. Trade bias for variance using ridge, PCR, LASSO, etc. (more general version of c)
+
+#### Detecting Collinearity
+Pairwise Collinearity: Look at $X^{T}X$, specifically the off-diagonals as these give the covariances
+Multicollinearity: More difficult to detect than pairwise. We have some options:
+1. **Variance Inflation Factors (VIFs)** which are just the entries of $diag[(X^{T}X)^{-1}]$. Looking for big values (particularly $>1$).
+2. **Condition Indices**: Take SVD, $X=U\Delta V^{T}$ where $UU^{T}=U^{T}U=I=VV^{T}=V^{T}V$ and where $\Delta$ is a diagonal matrix. Let $\delta_{1},\dots,\delta_{p}=diag(\Delta)$ be the singular values of $X$ satisfying $\delta_{1}\geq\dots\geq\delta_{p}\geq0$. Then define $\eta_{k}:=\frac{\delta_{1}}{\delta_{k}}$ as the kth condition index of $X$. Here large numbers signal multicollinearity.
+>Note: Condition indices let you "hunt" for which predictors are contributing to multicollinearity, but VIFs do not indicate/suggest which predictors.
+
+### Regularization and Shrinkage
+Willing to trade bias for variance. Finally going to relax the assumption that $rank(X)=p$ e.g. $n<p$.
+#### Ridge Regression (ESL 3.4.1)
+Idea is that we fix some $\lambda>0$ and find $$\hat{\beta}^{ridge}_{\lambda}=\arg\min_{b\in \mathbb{R}^{p}}||y-Xb||_{2}^{2}+\lambda||b||_{2}^{2}$$
+$\hat{\beta}^{ridge}_{\lambda}=(X^{T}X+\lambda I)^{-1}X^{T}y$ is the closed form solution.
+We can also reformulate this into an OLS problem:$$
+\tilde{X}=[X;\sqrt{ \lambda } I_{p}],\qquad\tilde{y}=[y;0_{p}]
+$$
+That is the tilde matrices are augmented by stacking them. And hence we have $||\tilde{y}-\tilde{X}b||_{2}^{2}=||y-Xb||_{2}^{2}+||0_{p}-\sqrt{  \lambda} I_{p}b||_{2}^{2}$
+Then $\mathbb{E}[\hat{\beta}^{ridge}_{\lambda}]=(X^{T}X+\lambda I)^{-1}X^{T}X\beta$ and note that $X^{T}X=(X^{T}X+\lambda I)-\lambda I$ hence we continue our expectation $=(X^{T}X+\lambda I)^{-1}[(X^{T}X+\lambda I)-\lambda I]\beta=[I-\lambda(X^{T}X+\lambda I)^{-1}]\beta=\beta-\lambda(X^{T}X+\lambda I)^{-1}\beta$. In conclusion, $$
+\mathbb{E}[\hat{\beta}^{ridge}_{\lambda}]=\beta-\lambda(X^{T}X+\lambda I)^{-1}\beta
+$$
+And $\mathrm{Var}(\hat{\beta}^{ridge}_{\lambda})=\sigma^{2}(X^{T}X+\lambda I)^{-1}X^{T}X(X^{T}X+\lambda I)^{-1}$. Notice as $\lambda$ increases our bias increases, but our variance decreases since we just have an identity that dominates.
+Goal: Choose a $\lambda$ that has best trade off of bias and variance and we can use cross-validation, but there is a leave one out identity. So in practice just fit the model once and compute held out values.
+
+11/23
+Cheat sheet on final; 2 pieces front and back; can be printed
+Today we will finish Ridge, PCR, Lasso & Group Lasso, and False Discovery Rate (FDR)
+#### Ridge Continued
+$\beta_{\lambda}^{ridge}=\arg\min_{b\in \mathbb{R}^{p}}||y-Xb||_{2}^{2}+\lambda||b||_{2}^{2}$
+This is equivalent to finding $\arg\min_{b\in \mathbb{R}^{p}}||\tilde{y}-\tilde{X}b||_{2}^{2}$ where $\tilde{X}=[X\;\sqrt{ \lambda }I_{p}]$ and $\tilde{y}=[y\;0_{p}]$ where these are stacked matrices not horizontal.
+This opens the door to all kinds of clever regularization schemes: (Generalized) Tikhonov Regularization. The penalty can be replaced by $\lambda||\Gamma b||_{2}^{2}$ can you can encode all sorts of structure into this $\Gamma$. Moreover, you can shrink towards some vector $c$ instead of towards 0 with $\lambda||\Gamma b-c||_{2}^{2}$ where $c$ would be encoded in the stacked $y$ instead of $0_{p}$.
+
+As $\lambda$ increases so does bias, but variance decreases. What happens as $\lambda\to0$?
+1. $rank(X)=p$ (full rank): $\hat{\beta}^{ridge}_{\lambda}\to\hat{\beta}^{OLS}$
+2. $rank(X)=r<p$ (rank deficient): For regular OLS $\hat{\beta}^{OLS}$ could be many different values i.e. $\arg\min_{b\in \mathbb{R}^{p}}||y-Xb||_{2}^{2}:=\mathcal{A}$ is a set. If $b_{1},b_{2}\in \mathcal{A}$ then $b_{1}-b_{2}\in \mathcal{N}(X)$. This is because $X$ doesn't have full column rank, it has non-trivial null space, so for any $b_{1}\in \mathcal{A}$ we can add an element in $\mathcal{N}(X)$ i.e. $X(b_{1}+u)=Xb_{1}+Xu=Xb_{1}$. Thus, we get a new $b_{2}=b_{1}+u$ hence $b_{1}-b_{2}\in \mathcal{N}(X)$. This all motivates that under ridge we choose $b_{1}$ with the part that is in $\mathcal{N}(X)$ being 0 since any $u\neq0$ would add to the penalty term and hence not be the argmin. Alternatively, we can use pseudoinverses: $X=U\Delta V^{T}$ (Compact SVD) where $U^{T}U=I_{r},V^{T}V=I_{r},\Delta$ is diagonal. Then $X^{+}=V\Delta^{-1}U^{T}$ and hence $diag(\Lambda)=\delta_{1}\geq\dots\geq\delta_{r}>0$. Hence all of the zero singular values (associated with $\mathcal{N}(X)$) are left out. Thus, $\hat{\beta}^{ridge}_{\lambda}\to(X^{T}X)^{+}X^{T}y=X^{+}y$ (can verify last equality using SVD).
+
+#### Principal Components Regression (PCR)
+Idea: Use PCA to simplify $X$.
+We assume $X$ is centered and scaled and that $y$ is centered.
+Get compact SVD $X=U\Delta V^{T}$ where $U\in \mathbb{R}^{n\times r},\Delta\in \mathbb{R}^{r\times r},V^{T}\in \mathbb{R}^{r\times p}$. We think of $U$ as the "scores" and $V^{T}$ as the directions for PCA. Truncate to leading $K$ principal components where $K$ is user selected. Hence we can approximate $X\approx U_{K}\Delta_{K}V^{T}_{K}$ where we take the $K$ leading columns of $U$, $K$ leading rows of $V$ and $K$ leadings rows and columns of $\Delta$. Then we will regress $y$ onto $U_{K}\Delta_{K}$ using OLS. So $\tilde{\beta}_{K}=(\Delta_{K}^{T}U^{T}_{K}U_{K}\Delta_{K})^{-1}\Delta_{K}^{-1}U^{T}_{K}y=(\Delta_{K}^{2})^{-1}\Delta_{K}U_{K}^{T}y=\Delta_{K}^{-1}U_{K}^{T}y$ hence $\tilde{\beta}_{K}\in \mathbb{R}^{K}$ (hence we are calling it $\tilde{\beta}$ instead of $\hat{\beta}$). We can flip it back to get $\hat{\beta}^{PCR}_{K}=V_{K}\tilde{\beta}_{K}^{PCR}=V_{K}\Delta_{K}^{-1}U_{K}^{T}y=X_{K}^{+}y$ which matches with out ridge analysis above. 
+>Note: Connection between ridge and PCR (see ELS pp 66). $X=U\Delta V^{T}$ and our predictions $X\hat{\beta}_{\lambda}^{ridge}=X(X^{T}X+\lambda I)^{-1}X^{T}y=U\Delta(\Delta^{2}+\lambda I)^{-1}\Delta Uy=\sum_{j=1}^{r} \frac{\delta^{2}_{j}}{\delta^{2}_{j}+\lambda}u_{j}(u_{j}^{T}y)$. So we can sort of understand PCR as a sharper version of this. Ridge smoothly shrinks singular values inversely proportional to their magnitude (i.e. small values get shrunk a lot since $\lambda$ large would dominate, but large singular values get shrunk less since it balances out a large $\lambda$ in denominator). On the other hand, PCR drives values to be exactly 0.
+
+#### Lasso and Group Lasso
+$\hat{\beta}_{\lambda}^{lasso}=\arg\min_{b}\frac{1}{2}||y-Xb||_{2}^{2}+\lambda||b||_{1}$ so the 1-norm has a tendency to set values to be equal to 0. This is still a convex objective function, but there is no closed form expression, but efficient algorithms exist. This effectively sets some predictors/coefficients to 0. 
+##### Group Lasso (ESL 3.8.4)
+The idea of group lasso is that $\hat{\beta}^{GLasso}_{\lambda}=\arg\min_{b} \frac{1}{2}||y-Xb||_{2}^{2}+\lambda \sum_{\ell=1}^{L}\sqrt{ |b_{\ell}| }||b_{\ell}||_{2}$ where $b_{\ell}$ are groups from the partition since we suppose we can partition $b$ into $L$ groups. The key difference between this and and ridge is that we are not squaring the 2-norm in the penalty. Similar to how Lasso is not differentiable when individual components equal 0, group lasso is not differentiable when an entire group vector is 0. So the intuition of group lasso is that it sets **entire coefficient groups to 0**. Note that Lasso is just a special case of Group Lasso.
+>Note this is non-overlapping Group Lasso, but Overlapping Group Lasso does exist. 
+
+#### Elastic Net
+Essentially mixes Ridge and Lasso
+$\hat{\beta}^{Elastic}_{\lambda,\alpha}=\arg\min_{b} \frac{1}{2}||y-Xb||_{2}^{2}+\lambda(\alpha||b||_{2}^{2}+(1-\alpha)||b||_{1})$
+
+#### False Discovery Rate (FDR)
+Suppose $H_{0}^{(1)},\dots,H_{0}^{(m)}$ (i.e. $m$ null hypotheses) with some nulls true and other nulls false and we reject some and fail to reject others.
+We can build a contingency table with rows Reject and Not Reject and columns Null True and Null False with the corresponding random variables $V,S,U,T$ reading left to right, top to bottom i.e. $V$ corresponds to Reject and Null True. Then we say we have $m_{0}$ true nulls, $R$ rejections hence $m-m_{0}$ false nulls and $m-R$ not rejected.
+Let $Q=\frac{V}{R}=\frac{V}{V+S}$
+**Definition (FDP)**: $Q$ is the false discovery proportion (FDP).
+Note that $Q$ is typically defined as $\frac{V}{R}$ if $R\geq1$ and 0 if $R=0$.
+**Definition (FDR)**: The False Discovery Rate (FDR) is the expectation of $Q$. $\mathbb{E}Q=\mathbb{E}\left[\frac{V}{max\{ R,1 \}}\right]$.
+There exist various procedures for controlling the FDR under various assumptions. Benjamini-Hochberg is particularly famous which assumed independence, but later work refines this.
+The Benjamini-Hochberg procedure:
+1. Sort the p-values
+2. For target FDR control $q\in(0,1)$, find largest $k$ such that $p_{(k)}\leq \frac{k}{m}q$
+3. Reject $H_{0}^{(1)},\dots,H_{0}^{(k)}$
+>Note: generally controlling FWER controls FDR and generally controlling FDR does not control FWER except for when all nulls are true.
+
