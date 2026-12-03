@@ -1472,12 +1472,12 @@ Our key ingredient is **deletion residuals** (very closely related to leave-one-
 Define $d_{i}:=y_{i}-\hat{y}_{i(i)}$ where $\hat{y}_{i(i)}=e_{i}^{T}X\hat{\beta}_{(i)}$ where $\hat{\beta}_{(i)}$ is from regression that excluded the ith observation.
 >Useful trick: $d_{i}=\frac{\hat{\epsilon}_{i}}{1-h_{ii}}$.
 
-Hence $\mathrm{Var}(d_{i})=\mathrm{Var}\left( \frac{\hat{\epsilon}_{i}}{1-h_{ii}} \right)=\frac{\mathrm{Var}(\hat{\epsilon}_{i})}{(1-h_{ii})^{2}}=\frac{(1-h_{ii})\sigma^{2}}{(1-h_{ii})^{2}}=\frac{\sigma^{2}}{1-h_{ii}}$. We can estimate this variance by $s^{2}(d_{i})=\frac{s_{(i)}^{2}}{1-h_{ii}}$. Then $d_{i}^{*}:=\frac{d_{i}}{\sqrt{ s^{2}(d_{i}) }}\sim t_{n-p}$ which gives rise to many metrics, a few of which are listed below.
+Hence $\mathrm{Var}(d_{i})=\mathrm{Var}\left( \frac{\hat{\epsilon}_{i}}{1-h_{ii}} \right)=\frac{\mathrm{Var}(\hat{\epsilon}_{i})}{(1-h_{ii})^{2}}=\frac{(1-h_{ii})\sigma^{2}}{(1-h_{ii})^{2}}=\frac{\sigma^{2}}{1-h_{ii}}$. We can estimate this variance by $s^{2}(d_{i})=\frac{s_{(i)}^{2}}{1-h_{ii}}$. Then $d_{i}^{*}:=\frac{d_{i}}{\sqrt{ s^{2}(d_{i}) }}\sim t_{n-p-1}$ which gives rise to many metrics, a few of which are listed below.
 
 Metrics using $d_{i}^{*}$:
 1. (DFFITS)$_{i}:=d_{i}^{*}\sqrt{ \frac{h_{ii}}{1-h_{ii}} }$ essentially combines leverage with externally studentized/standardized residual
-2. (DFBETAS)$_{k(i)}:= \frac{\hat{\beta}_{k}-\hat{\beta}_{k(i)}}{s_{(i)}\sqrt{ (X^{T}X)^{-1}_{ii} }}$ (kth beta minus kth beta if we were to remove ith observation) and this quantifies how much deletion of ith observation affects kth entry of $\beta$.
-3. Cook's $D$ (or distance): Looks at overall influence of ith observation on all the entries of $\beta$. $D_{i}:=\frac{(\hat{\beta}-\hat{\beta}_{(i)})X^{T}X(\hat{\beta}-\hat{\beta}_{(i)})}{ps^{2}}$.
+2. (DFBETAS)$_{k(i)}:= \frac{\hat{\beta}_{k}-\hat{\beta}_{k(i)}}{s_{(i)}\sqrt{ (X^{T}X)^{-1}_{kk} }}$ (kth beta minus kth beta if we were to remove ith observation) and this quantifies how much deletion of ith observation affects kth entry of $\beta$.
+3. Cook's $D$ (or distance): Looks at overall influence of ith observation on all the entries of $\beta$. $D_{i}:=\frac{(\hat{\beta}-\hat{\beta}_{(i)})^{T}X^{T}X(\hat{\beta}-\hat{\beta}_{(i)})}{ps^{2}}$.
 
 ### (Multi) Collinearity
 We know exact collinearity is problematic. For example, if $X=\left[ X_{1}\;X_{2}\; \frac{1}{2}X_{1}+\frac{1}{2}X_{2} \right]$. What if there is almost linear dependence though? 
@@ -1508,7 +1508,7 @@ e. Trade bias for variance using ridge, PCR, LASSO, etc. (more general version o
 #### Detecting Collinearity
 Pairwise Collinearity: Look at $X^{T}X$, specifically the off-diagonals as these give the covariances
 Multicollinearity: More difficult to detect than pairwise. We have some options:
-1. **Variance Inflation Factors (VIFs)** which are just the entries of $diag[(X^{T}X)^{-1}]$. Looking for big values (particularly $>1$).
+1. **Variance Inflation Factors (VIFs)** which are just the entries of $diag[(X^{T}X)^{-1}]$. Looking for big values (particularly $\gg1$).
 2. **Condition Indices**: Take SVD, $X=U\Delta V^{T}$ where $UU^{T}=U^{T}U=I=VV^{T}=V^{T}V$ and where $\Delta$ is a diagonal matrix. Let $\delta_{1},\dots,\delta_{p}=diag(\Delta)$ be the singular values of $X$ satisfying $\delta_{1}\geq\dots\geq\delta_{p}\geq0$. Then define $\eta_{k}:=\frac{\delta_{1}}{\delta_{k}}$ as the kth condition index of $X$. Here large numbers signal multicollinearity.
 >Note: Condition indices let you "hunt" for which predictors are contributing to multicollinearity, but VIFs do not indicate/suggest which predictors.
 
@@ -1548,7 +1548,7 @@ Get compact SVD $X=U\Delta V^{T}$ where $U\in \mathbb{R}^{n\times r},\Delta\in \
 #### Lasso and Group Lasso
 $\hat{\beta}_{\lambda}^{lasso}=\arg\min_{b}\frac{1}{2}||y-Xb||_{2}^{2}+\lambda||b||_{1}$ so the 1-norm has a tendency to set values to be equal to 0. This is still a convex objective function, but there is no closed form expression, but efficient algorithms exist. This effectively sets some predictors/coefficients to 0. 
 ##### Group Lasso (ESL 3.8.4)
-The idea of group lasso is that $\hat{\beta}^{GLasso}_{\lambda}=\arg\min_{b} \frac{1}{2}||y-Xb||_{2}^{2}+\lambda \sum_{\ell=1}^{L}\sqrt{ |b_{\ell}| }||b_{\ell}||_{2}$ where $b_{\ell}$ are groups from the partition since we suppose we can partition $b$ into $L$ groups. The key difference between this and and ridge is that we are not squaring the 2-norm in the penalty. Similar to how Lasso is not differentiable when individual components equal 0, group lasso is not differentiable when an entire group vector is 0. So the intuition of group lasso is that it sets **entire coefficient groups to 0**. Note that Lasso is just a special case of Group Lasso.
+The idea of group lasso is that $\hat{\beta}^{GLasso}_{\lambda}=\arg\min_{b} \frac{1}{2}||y-Xb||_{2}^{2}+\lambda \sum_{\ell=1}^{L}\sqrt{ p_{\ell} }||b_{\ell}||_{2}$ where $b_{\ell}$ are groups from the partition since we suppose we can partition $b$ into $L$ groups and $p_{\ell}$ is the size of the $\ell$th group. The key difference between this and and ridge is that we are not squaring the 2-norm in the penalty. Similar to how Lasso is not differentiable when individual components equal 0, group lasso is not differentiable when an entire group vector is 0. So the intuition of group lasso is that it sets **entire coefficient groups to 0**. Note that Lasso is just a special case of Group Lasso.
 >Note this is non-overlapping Group Lasso, but Overlapping Group Lasso does exist. 
 
 #### Elastic Net
