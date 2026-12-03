@@ -1569,3 +1569,724 @@ The Benjamini-Hochberg procedure:
 3. Reject $H_{0}^{(1)},\dots,H_{0}^{(k)}$
 >Note: generally controlling FWER controls FDR and generally controlling FDR does not control FWER except for when all nulls are true.
 
+# STOR 664 — Homework 5 Takeaways
+
+## 1. Bias–variance, prediction error, and model selection
+### MSPE decomposition
+
+$$
+
+\text{MSPE}(x_*) = \underbrace{\operatorname{Var}(\epsilon_*)}_{\text{irreducible}} + \text{Bias}^2 + \operatorname{Var}\big(\hat f(x_*)\big)
+
+$$
+
+- **Irreducible error = variance of the new noise at $x_*$.** It holds under three mild conditions:
+
+  1. Squared-error loss.
+
+  2. $\mathbb{E}[\epsilon_*] = 0$, and bias is measured against the **true target** $f(x_*) = \mathbb{E}[Y_* \mid x_*]$. With any other target $c$, the "noise" piece has nonzero mean, so it picks up $(f - c)^2$ and the cross terms don't vanish.
+
+  3. $\epsilon_*$ is uncorrelated with $\hat f$ (for example, independent of the training data). Otherwise there's an extra $-2\operatorname{Cov}(\epsilon_*, \hat f)$ term.
+
+- Irreducible $= \sigma^2$ only under homoscedasticity; otherwise it's $\sigma^2(x_*)$.
+
+- For estimating a **fixed parameter** there's no noise term: $\text{MSE} = \text{Bias}^2 + \operatorname{Var}$.
+
+- **Bias depends on the target.** In Q1, $\bar Y$ is unbiased for the intercept 3 but biased (by $-\beta$) for the prediction target $3 + \beta$.
+### Variance of a contrast and of a new prediction
+
+$$
+
+\operatorname{Var}(c^\top\hat\beta) = \sigma^2c^\top(X^\top X)^{-1}c.
+
+$$
+
+The variance of a new prediction at $\tilde x_*$ (the new point's design row) is
+
+$$
+
+\sigma^2\big(1 + \tilde x_*^\top(X^\top X)^{-1}\tilde x_*\big).
+
+$$
+
+The "1" is the irreducible error, and the second term is the **leverage of the new point** (§6).
+### Training RSS and nested models
+
+- If model B is nested in A ($\operatorname{col}(X_B) \subset \operatorname{col}(X_A)$), then $\text{RSS}_B \ge \text{RSS}_A$ **always**, with
+
+$$
+
+\text{RSS}_B - \text{RSS}_A = \|(P_A - P_B)Y\|^2,
+
+$$
+
+  the squared length of the part of $Y$ in the extra directions. So "pick the smaller training RSS" always picks the bigger model, whatever the true parameters are. (Q1(d): $\text{RSS}_B - \text{RSS}_A = 5(\bar Y_+ - \bar Y_-)^2$.)
+
+- **"With probability one":** the inequality is strict w.p. 1. Equality needs $\bar Y_+ = \bar Y_-$ exactly, and $\bar Y_+ - \bar Y_- \sim N(2\beta, 0.8)$ is continuous, so $P(=0) = 0$ for every $\beta$, even $\beta = 0$.
+
+- In Q1, the RSS rule picks A even when B has smaller MSPE ($|\beta| < 1/\sqrt5$). Training RSS rewards fitting noise and ignores the added variance.
+
+- **Mallows' $C_p$** fixes this by adding a size penalty to the training RSS:
+
+$$
+
+C_p = \frac{\text{RSS}}{\hat\sigma^2} - n + 2p.
+
+$$
+
+  It estimates prediction error, and unlike raw RSS it doesn't automatically pick the biggest model.
+### Omission bias
+
+If you fit only $X_1$ but the truth also includes $X_2\beta_2$, then
+
+$$
+
+\mathbb{E}[\hat\beta_1] = \beta_1 + L\beta_2, \qquad L = (X_1^\top X_1)^{-1}X_1^\top X_2.
+
+$$
+
+When $X_1 \perp X_2$, $L = 0$, so leaving out $X_2$ doesn't bias $\hat\beta_1$. That's why Q1's intercept estimate was unbiased, and why orthogonal designs protect you (§7).
+### When dropping a parameter helps
+
+- **Dropping a term gives squared bias equal to the square of what you dropped.** (Q1 Model B: $\beta^2$. PCR in Q8: $\theta_j^2$.)
+
+- Drop it when its true size is smaller than the SD of its estimate. In Q1, B beats A iff $|\beta| < \operatorname{SD}(\hat\beta_1)$. In Q8, dropping direction $j$ beats OLS iff $d_j|\theta_j|/\sigma < 1$ (see §9).
+### Biased can beat unbiased
+
+Unbiasedness alone doesn't guarantee the smallest MSE. Shrinking can add a little squared bias and cut the variance by more. Examples: the variance MLE vs. $s^2$ (§4) and ridge (§9). This is the same trade-off as Q1.
+
+---
+
+## 2. Projections and column-space tools
+
+### $H$ depends only on $\operatorname{col}(X)$
+
+$P_X$ depends only on the column space, not on the parameterization. So when the columns aren't orthogonal, switch to a convenient basis:
+
+- **group indicators** for cells or groups
+
+- **centering** for a continuous predictor (Gram–Schmidt against $\mathbf 1$)
+### Saturated-on-groups rule (exam-ready)
+
+If the design has only $k$ distinct rows (distinct $x$-settings, cells, or groups) and $\operatorname{rank}(X) = k$ (one free parameter per distinct row, with the distinct rows linearly independent), the model is **saturated on the groups**, and **OLS fits each group by its sample mean**. You can claim this directly.
+- **One-line justification:** RSS splits into within-group sums; each is minimized by its group mean; with $k$ free parameters for $k$ groups, all $k$ minima are achievable at once.
+
+- **Quick check:** count distinct rows vs. parameters.
+
+  - Q1, a line through $x = \pm1$: 2 vs. 2 ✓
+
+  - Q6, $A$, $B$, $AB$ plus intercept: 4 vs. 4 ✓
+
+  - one-way ANOVA with $k$ groups ✓
+
+  - a polynomial of degree $k-1$ with $k$ distinct $x$'s ✓
+
+  - Q6 **without** $AB$: 4 cells vs. 3 parameters ✗, so the fitted values are *not* cell means
+
+- **Consequences you get for free:** fitted values are the group means; residuals are deviations from the group mean; RSS is the within-group SS; $h_i = 1/n_j$; a singleton group has $h_i = 1$ and residual 0.  
+### Q1 example (two routes)
+
+With two distinct $x$ values and two parameters (intercept and slope), OLS fits each group by its mean, so Model A's prediction at $x = 1$ is $\bar Y_+$.
+
+1. **RSS route:** split the RSS by group. Each group's sum is minimized by its mean, and a line can pass through any two points.
+
+2. **Projection route:** $\operatorname{col}(X) = \operatorname{span}\{\mathbf 1, \mathbf x\} = \operatorname{span}\{g_+, g_-\}$, where $g_\pm$ are orthogonal group indicators. So $P_XY = \bar Y_+ g_+ + \bar Y_- g_-$.
+
+The same idea comes back in the cell-means designs (§7).
+
+---
+## 3. Gauss–Markov and BLUE
+
+### Decomposition: every linear unbiased estimator is OLS plus noise
+
+- $AY$ is unbiased $\iff AX = I_p$.
+
+- Write $A = B + D$ with $B = (X^\top X)^{-1}X^\top$, so $DX = 0$.
+
+- **Split:** $AY = \hat\beta + DY$, where $DY = D\epsilon = D\hat\epsilon$. This piece has mean zero, doesn't involve $\beta$, and is a linear combination of the residuals, because $DP = 0$.
+
+- **The two pieces are uncorrelated:** $\operatorname{Cov}(\hat\beta, DY) = \sigma^2 BD^\top = 0$. $\hat\beta$ uses only $PY \in \operatorname{col}(X)$; $DY$ uses only $\hat\epsilon \in \operatorname{col}(X)^\perp$.
+
+- **Therefore:**
+
+$$
+
+\operatorname{Var}(AY) = \operatorname{Var}(\hat\beta) + \sigma^2 DD^\top \succeq \operatorname{Var}(\hat\beta).
+
+$$
+
+  Adding uncorrelated mean-zero noise can only increase the variance.
+
+- **Where it breaks:** this needs $\operatorname{Var}(\epsilon) = \sigma^2 I$. With correlated or unequal-variance errors, $\hat\epsilon$ can be correlated with $\hat\beta$, so adding residuals can *reduce* variance. That's GLS (§5).
+### Conclusion: OLS is the unique BLUE
+
+- For a fixed $c$, using $\operatorname{Var}(c^\top Z) = c^\top\operatorname{Var}(Z)\,c$:
+
+$$
+
+\operatorname{Var}(c^\top AY) = \operatorname{Var}(c^\top\hat\beta) + \sigma^2\|D^\top c\|_2^2 \ \ge\ \operatorname{Var}(c^\top\hat\beta).
+
+$$
+
+- **Equality for one $c$** iff $c \in N(D^\top) = \operatorname{Col}(D)^\perp$. A non-OLS estimator can tie OLS on some contrasts, but not on all of them.
+
+- **Equality for all $c$** iff $D = 0$, i.e. $A = B$. So OLS is the **unique** BLUE.
+
+- "$\ge$ for every contrast $c$" is equivalent to $\operatorname{Var}(AY) - \operatorname{Var}(\hat\beta) \succeq 0$ (positive semidefinite). That's what "best" means for vector estimators.
+### Using Gauss–Markov
+
+1. **Assumptions:** only $\mathbb{E}[\epsilon] = 0$ and $\operatorname{Var}(\epsilon) = \sigma^2 I_n$, i.e. mean-zero, uncorrelated, homoscedastic errors. **Not** normality or independence.
+
+2. **BLUE always means "BLUE for $c^\top\beta$."** The target comes from the question, written in the **true** model's parameters. The same estimator can be BLUE for one target and biased for another.
+
+3. **Recipe to show $a^\top Y$ is BLUE for $c^\top\beta$:**
+
+   4. True model: $Y = X\beta + \epsilon$, $X$ fixed with full rank, $\mathbb{E}[\epsilon] = 0$, $\operatorname{Var}(\epsilon) = \sigma^2 I$.
+
+   5. Target: $c^\top\beta$. For the mean response at a new point, $c$ is that point's design row.
+
+   6. Linear: write the estimator as $a^\top Y$ with fixed weights $a$.
+
+   7. Unbiased: $a^\top X = c^\top$.
+
+   8. OLS: show $a = X(X^\top X)^{-1}c$, i.e. $a^\top Y = c^\top\hat\beta$. **Shortcut:** step 3 plus $a \in \operatorname{col}(X)$. Write $a = Xw$; then $w^\top X^\top X = c^\top$ gives $w = (X^\top X)^{-1}c$.
+
+   Then Gauss–Markov says it's the **unique** BLUE.
+
+9. **Not BLUE:** either it fails step 3 (biased for this target, so outside the class), or it passes step 3 but $a \notin \operatorname{col}(X)$ (strictly larger variance, since $D \ne 0$).
+  
+
+---
+## 4. Gaussian MLE and estimating $\sigma^2$
+
+- **Expanding $\|y - X\beta\|^2$:**
+
+$$
+
+\|y - X\beta\|^2 = y^\top y - y^\top X\beta - \beta^\top X^\top y + \beta^\top X^\top X\beta.
+
+$$
+
+  The two middle terms are scalars and transposes of each other, so they combine to $-2\beta^\top X^\top y$. Combine at the scalar level, before differentiating.
+
+- $\hat\sigma^2_{\text{MLE}} = \text{RSS}/n$.
+
+- **Bias.** Using $\text{RSS}/\sigma^2 \sim \chi^2_{n-p}$:
+
+$$
+
+\hat\sigma^2_{\text{MLE}} = \frac{n-p}{n}\,s^2, \qquad \text{Bias} = -\frac{p}{n}\,\sigma^2, \qquad \mathbb{E}[s^2] = \sigma^2.
+
+$$
+
+  For $n = 20$, $p = 2$, the MLE underestimates $\sigma^2$ by 10%.
+
+  - **Why:** $\hat\epsilon$ lies in $\operatorname{col}(X)^\perp$, which has dimension $n - p$. Fitting $p$ coefficients absorbs $p$ directions of the noise.
+
+  - **The same fact via the trace:** $\text{RSS} = \epsilon^\top(I - H)\epsilon$, so
+
+$$
+
+\mathbb{E}[\text{RSS}] = \sigma^2\operatorname{tr}(I - H) = \sigma^2(n - p),
+
+$$
+
+    using $\operatorname{tr}(H) = p$ (§6). This doesn't require normality.
+
+- **MSE:**
+
+$$
+
+\text{MSE}(s^2) = \frac{2\sigma^4}{n-p}, \qquad \text{MSE}(\hat\sigma^2_{\text{MLE}}) = \frac{\big(2(n-p) + p^2\big)\sigma^4}{n^2}.
+
+$$
+
+  For $n = 20$, $p = 2$: about $0.111\sigma^4$ vs. $0.100\sigma^4$. **The biased MLE wins.** Shrinking by $(n-p)/n$ adds a little squared bias but cuts the variance by more.
+
+---
+## 5. WLS and GLS
+### How the error gets transformed
+
+You only transform $Y$ and the design rows, but the error is transformed automatically. The transformed regression's error is response minus mean:
+
+$$
+
+\tilde\epsilon := \tilde Y - \tilde X\beta = V^{-1/2}(Y - X\beta) = V^{-1/2}\epsilon.
+
+$$
+
+Equivalently, multiply both sides of $Y = X\beta + \epsilon$ by $V^{-1/2}$. Row by row: $Y_i/\sqrt{v_i} = (x_i^\top/\sqrt{v_i})\beta + \epsilon_i/\sqrt{v_i}$.
+
+  
+
+Then $\operatorname{Var}(\tilde\epsilon) = V^{-1/2}VV^{-1/2} = I_n$, using $\operatorname{Var}(A\epsilon) = A\operatorname{Var}(\epsilon)A^\top$. So the transformed model satisfies the Gauss–Markov assumptions with $\sigma^2 = 1$. The scaling is chosen precisely so the implied errors have unit variance.
+### Weighted least squares (WLS)
+
+- **When to use it:** independent errors with known, unequal variances $V = \operatorname{diag}(v_1, \dots, v_n)$.
+
+- **The trick:** divide each $Y_i$ and design row $x_i^\top$ by $\sqrt{v_i}$. The transformed errors have covariance $I_n$, so Gauss–Markov applies.
+
+- **What OLS on the transformed data minimizes:**
+
+$$
+
+\|\tilde Y - \tilde X\beta\|^2 = \sum_i \frac{(Y_i - x_i^\top\beta)^2}{v_i}.
+
+$$
+
+  Each squared error is weighted by $1/v_i$, so noisier observations count less.
+
+- **Estimator:**
+
+$$
+
+\hat\beta_{\text{WLS}} = (X^\top V^{-1}X)^{-1}X^\top V^{-1}Y,
+
+$$
+
+  from $\tilde X^\top\tilde X = X^\top V^{-1}X$ and $\tilde X^\top\tilde Y = X^\top V^{-1}Y$.
+
+- **Special case $X = \mathbf 1$:** all $Y_i$ share the same mean $\mu$ and only their variances differ (for example, repeated measurements with instruments of different precision). The estimator is the precision-weighted mean
+
+$$
+
+\hat\mu = \frac{\sum_i y_i/v_i}{\sum_i 1/v_i}.
+
+$$
+### Generalized least squares (GLS)
+
+- **When to use it:** known positive definite error covariance $V$. The errors may be correlated and/or have unequal variances.
+
+- **The trick:** Cholesky factorization $V = LL^\top$. Transform $\tilde Y = L^{-1}Y$, $\tilde X = L^{-1}X$. Then $\operatorname{Var}(L^{-1}\epsilon) = L^{-1}(LL^\top)L^{-\top} = I_n$.
+
+- **Estimator:** using $V^{-1} = (LL^\top)^{-1} = L^{-\top}L^{-1}$ (the order reverses),
+
+$$
+
+\hat\beta_{\text{GLS}} = (X^\top V^{-1}X)^{-1}X^\top V^{-1}Y.
+
+$$
+
+- **Moments:**
+
+$$
+
+\mathbb{E}[\hat\beta_{\text{GLS}}] = \beta, \qquad \operatorname{Var}(\hat\beta_{\text{GLS}}) = GVG^\top = (X^\top V^{-1}X)^{-1}, \quad G = (X^\top V^{-1}X)^{-1}X^\top V^{-1}.
+
+$$
+
+  There's no $\sigma^2$, because $V$ is the full error covariance.
+
+- **WLS is the special case** where $V$ is diagonal ($L = V^{1/2}$).
+
+### GLS is BLUE, and it's the MLE
+
+- **BLUE:** Gauss–Markov applies to the transformed model. Every linear estimator of the original problem is linear in $\tilde Y$ via $AY = (AL)\tilde Y$, and $A \leftrightarrow AL$ is one-to-one because $L$ is invertible. Unbiasedness matches too, since $(AL)\tilde X = AX$. So both problems compare the same estimators by the same variances, and GLS is BLUE in the original model.
+
+- **MLE:** for $Y \sim N(X\beta, V)$ with $V$ known, only the exponent involves $\beta$. Maximizing the likelihood means minimizing the quadratic form below, whose unique minimizer is $\hat\beta_{\text{GLS}}$ (because $\tilde X$ has full rank).
+
+$$
+(y - X\beta)^\top V^{-1}(y - X\beta) = \|L^{-1}(y - X\beta)\|^2 = \|\tilde y - \tilde X\beta\|^2
+$$
+
+**Which least-squares problem each error model gives:**
+
+| Errors | MLE | Objective |
+|---|---|---|
+| $N(0, \sigma^2 I)$ | OLS | $\lVert y - X\beta\rVert^2$ |
+| $N(0, V)$, $V$ diagonal | WLS | $\sum_i (y_i - x_i^\top\beta)^2/v_i$ |
+| $N(0, V)$, general | GLS | $(y - X\beta)^\top V^{-1}(y - X\beta)$ |
+
+### Example: GLS with correlated errors
+
+- **Setup:** $Y_1, Y_2$ both have mean $\mu$, with variances 1 and 4, and now $\operatorname{Cov} = \tfrac12$ (correlation 0.25). This is GLS with $X = \mathbf 1$.
+
+- **Result:**
+
+$$
+
+\hat\mu_{\text{GLS}} = \frac{\mathbf 1^\top V^{-1}Y}{\mathbf 1^\top V^{-1}\mathbf 1} = \tfrac78 Y_1 + \tfrac18 Y_2, \qquad \operatorname{Var} = (\mathbf 1^\top V^{-1}\mathbf 1)^{-1} = \tfrac{15}{16}.
+
+$$
+
+  Compare with the independent case: weights $\left(\tfrac45, \tfrac15\right)$ and variance $\tfrac45$.
+
+- **What changed:** only the correlation. Positive correlation means part of $Y_2$'s error repeats $Y_1$'s, so $Y_2$ adds less new information. GLS shifts weight toward the more precise $Y_1$, and the best achievable variance rises because shared noise doesn't average out. $Y_2$ still helps a little: $\tfrac{15}{16} < 1 = \operatorname{Var}(Y_1)$.
+
+- **General two-instrument formula** (variances $v_1, v_2$, covariance $c$):
+
+$$
+
+\hat\mu = \frac{(v_2 - c)Y_1 + (v_1 - c)Y_2}{v_1 + v_2 - 2c}, \qquad \operatorname{Var} = \frac{v_1v_2 - c^2}{v_1 + v_2 - 2c}.
+
+$$
+
+  If $c > v_1$, the weight on $Y_2$ turns **negative**: GLS uses $Y_2$ to subtract the shared noise from $Y_1$.
+
+---
+## 6. Leverage, residuals, and influence
+### Leverage
+
+- $h_i = H_{ii} = \tilde x_i^\top(X^\top X)^{-1}\tilde x_i$, where $\tilde x_i$ is the $i$th row of $X$ written as a column. In simple regression, $\tilde x_i = (1, x_i)^\top$.
+
+- It depends **only on $X$**, not on $y$, and measures how far $x_i$ is from the center of the design.
+### Deriving leverage formulas
+
+$H$ depends only on $\operatorname{col}(X)$, so use an orthogonal basis $q_1, \dots, q_p$:
+
+$$
+
+H = \sum_k \frac{q_kq_k^\top}{\|q_k\|^2}, \qquad h_i = \sum_k \frac{q_{ik}^2}{\|q_k\|^2}.
+
+$$
+
+- Simple regression (center $x$): $h_i = \dfrac1n + \dfrac{(x_i - \bar x)^2}{S_{xx}}$.
+
+- Multiple regression: $h_i = \dfrac1n + (x_i - \bar x)^\top S^{-1}(x_i - \bar x)$, with $S$ from the centered predictors.
+
+- Group indicators: $h_i = 1/n_j$.
+### Total and average leverage
+
+$\sum_i h_i = \operatorname{tr}(H) = p$. Each orthogonal direction contributes 1, or use $\operatorname{tr}(X(X^\top X)^{-1}X^\top) = \operatorname{tr}(I_p)$. So the average leverage is $p/n$; a rule of thumb flags $h_i > 2p/n$.
+### Variances
+
+From $H^2 = H = H^\top$:
+
+$$
+
+\operatorname{Var}(\hat Y_i) = \sigma^2h_i, \qquad \operatorname{Var}(e_i) = \sigma^2(1 - h_i).
+
+$$
+
+Leverage splits $Y_i$'s variance between its fitted value and its residual.
+### Why raw residuals mislead
+
+A high-leverage point pulls the line toward itself, so its residual is small almost by construction. It can hide its own outlyingness (**masking**). Compare residuals on a common scale instead: standardized $e_i/(s\sqrt{1 - h_i})$, or deleted residuals.
+### Ideal design
+
+Balanced leverage: all $h_i \approx p/n$, which is small when $n \gg p$. Spread out the $x$'s, but don't leave any point isolated. Q1's design has $h_i = p/n$ for every point.
+### Deleted residuals and PRESS
+
+$$
+
+d_i = y_i - \hat y_{i,(-i)} = \frac{e_i}{1 - h_i}, \qquad \text{PRESS} = \sum_i d_i^2.
+
+$$
+
+- PRESS$/n$ is the leave-one-out estimate of prediction error. Training MSE is optimistic, the same lesson as §1.
+
+- In Q5, PRESS$/n$ was about 10× the training MSE, driven by observation 5: $e_5 \approx -0.30$ became $d_5 \approx -2.9$, because $1 - h_5 \approx 0.10$.
+### Outlier vs. leverage vs. influence
+
+| Term          | What's unusual              | Measured by                                     |
+| ------------- | --------------------------- | ----------------------------------------------- |
+| Outlier       | $y_i$, given $x_i$          | standardized or deleted residual                |
+| High leverage | $x_i$                       | $h_i$                                           |
+| Influential   | removing it changes the fit | $\hat\beta - \hat\beta_{(-i)}$, Cook's distance |
+
+A high-leverage point that follows the trend is "good": it doesn't change the fit much, and it makes the slope more precise. Q5's observation 5 was all three: high leverage, an outlier, and influential (the slope went from 0.21 to 0.60).
+
+**Cook's distance** combines outlyingness and leverage into one number:
+
+$$
+
+D_i = \frac{(y_i - \hat y_i)^2}{p\,s^2}\cdot\frac{h_i}{(1 - h_i)^2}.
+
+$$
+
+The first factor measures how far the point is from the fit; the second measures leverage. So influence ≈ leverage × outlyingness.
+
+---
+## 7. Grouped / cell-means designs
+### General procedure
+
+1. **Find the groups:** the $k$ distinct rows of $X$, with counts $n_j$.
+
+2. **Check saturation:** $p = k$ and the distinct rows are linearly independent, so $\operatorname{rank}(X) = k$. If $p < k$, the shortcuts don't apply.
+
+3. **Translate the target into group means:** $\mu = M\beta$, where $M$ is the $k\times k$ matrix of distinct rows (invertible). Then
+
+$$
+
+\theta = c^\top\beta = c^\top M^{-1}\mu = w^\top\mu = \sum_j w_j\mu_j, \qquad w = (M^{-1})^\top c.
+
+$$
+
+   - $c$ = weights on the **coefficients**; $w$ = weights on the **group means**. $M^{-1}$ converts one into the other.
+
+   - You can often find $w$ directly by writing each $\mu_j$ in terms of $\beta$ and combining. Example: $\Delta = 4\beta_{AB}$ has $c = (0,0,0,4)^\top$ and $w = (1,-1,-1,1)$.
+
+   - If $M$ has orthogonal columns, $M^{-1} = M^\top/k$.
+
+4. **Estimate by plugging in sample means:** $\hat\theta = \sum_j w_j\bar Y_j$.
+
+5. **Read off the properties:** fitted values $\bar Y_j$, residuals $Y_i - \bar Y_j$, leverage $h_i = 1/n_j$, and
+
+$$
+
+\operatorname{Var}(\hat\theta) = \sigma^2\sum_j \frac{w_j^2}{n_j}.
+
+$$
+
+**Q6 example:** $\Delta = 4\beta_{AB}$, because $\beta_A$ cancels:
+
+$$
+
+\mu_{1,1} - \mu_{-1,1} = 2\beta_A + 2\beta_{AB}, \qquad \mu_{1,-1} - \mu_{-1,-1} = 2\beta_A - 2\beta_{AB}.
+
+$$
+
+So $\hat\Delta$ is the difference of differences of the cell sample means.
+### Parameters vs. estimates
+
+$\mu_{ab}$ and $\beta$ are fixed, unknown population quantities. $\bar Y_{ab}$ and $\hat\beta$ are their estimates. Each $\beta$ is a fixed linear combination of the true cell means. For example, with $\pm1$ coding, a main effect is half the difference between the average cell means at the two levels of that factor.
+### Hat matrix for a saturated grouped model
+
+$$
+
+H = \sum_j \frac{g_jg_j^\top}{n_j},
+
+$$
+
+where $g_j$ are the group indicator columns. $H$ is **block diagonal**, not diagonal: each block is $\tfrac1{n_j}J_{n_j}$, where $J_{n_j} = \mathbf 1\mathbf 1^\top$ is the $n_j\times n_j$ **matrix of all ones**, so every entry in a block equals $\tfrac1{n_j}$. Row $i$ averages all the responses in its group, so $\hat Y_i = \bar Y_j$. The diagonal gives $h_i = 1/n_j$.
+### Singleton groups and deletion
+
+- A singleton group has $h_i = 1$ and $e_i = 0$ for every $Y$, since $\operatorname{Var}(e_i) = \sigma^2(1 - h_i) = 0$. Its residual can never reveal anything about it.
+
+- Deleting a singleton removes a distinct row, so $\operatorname{rank}(X) < p$. Then $\beta$ is no longer unique, and any target with $w_j \ne 0$ for that group is **not estimable**. The deleted-residual identity fails too: it needs full rank after deletion, and here $d_i = 0/0$.
+### Variance of a contrast of group means
+
+The group means are uncorrelated (disjoint observations plus $\operatorname{Var}(\epsilon) = \sigma^2 I$), and $\operatorname{Var}(\bar Y_j) = \sigma^2/n_j$. The weights are squared, so the signs don't matter and the variances always add. With unequal group variances, this becomes $\sum_j w_j^2\sigma_j^2/n_j$.
+### Optimal allocation (fixed total $n$, $k$ groups)
+
+- **Max leverage:** $\sum_i h_i = p$, so $\max_i h_i \ge p/n$, because the maximum is at least the average. Equal leverage attains the bound.
+
+- **Variance:** by Cauchy–Schwarz,
+
+$$
+
+\Big(\sum_j n_j\Big)\Big(\sum_j \frac1{n_j}\Big) \ge k^2 \implies \sum_j \frac1{n_j} \ge \frac{k^2}{n},
+
+$$
+
+  with equality iff all $n_j$ are equal. "Spread it evenly" is the right intuition, but it needs this inequality to justify it.
+
+- The equal allocation solves both problems at once.
+### Sample correlation between predictor columns
+
+$$
+
+r_{ab} = \frac{\sum_i(a_i - \bar a)(b_i - \bar b)}{\sqrt{\sum_i(a_i - \bar a)^2}\sqrt{\sum_i(b_i - \bar b)^2}} = \cos\theta \text{ between the centered columns}.
+
+$$
+
+- The shortcut $r = \tfrac1n\sum_i a_ib_i$ for $\pm1$ columns is valid **only when both column means are 0**. In general, the covariance is $\sum_i a_ib_i - n\bar a\bar b$.
+
+- Correlated treatment columns mean the factors are **partially confounded**: the data can't cleanly separate their effects. For two predictors, the variance is inflated by $\text{VIF} = 1/(1 - r^2)$.
+
+- Having every treatment combination present does **not** make the columns uncorrelated. The **counts** determine it.
+### Hierarchy of design conditions (2×2 example)
+
+
+| Condition                                               | Equivalent to                                         | Gives                                |
+| ------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------ |
+| Every cell nonempty (with $M$ invertible)               | full rank                                             | estimability; all saturation results |
+| Proportional counts, $n_{ab} = n_{a\cdot}n_{\cdot b}/n$ | $\operatorname{corr}(A, B) = 0$                       | the two factors are uncorrelated     |
+| Equal counts                                            | all columns $\mathbf 1, A, B, AB$ mutually orthogonal | everything below                     |
+
+
+- **Full rank needs both a good model and a filled design.** Nonempty cells guarantee full rank only if the distinct rows the model allows are linearly independent ($M$ invertible); the counts don't affect that. The reason: $X = GM$. When every cell is nonempty, $G$'s indicator columns are nonzero and orthogonal, so $G$ has full column rank and $\operatorname{rank}(X) = \operatorname{rank}(GM) = \operatorname{rank}(M)$.
+
+- **What full orthogonality ($X^\top X = nI$) buys on top of full rank:**
+
+  - uncorrelated estimates, each with the minimal variance $\sigma^2/n$
+
+  - estimates that don't change when other terms are dropped (no omission bias, since $L = 0$)
+
+  - sums of squares that separate cleanly, so tests don't depend on the order terms are added
+
+  - no collinearity
+
+  - here, it also minimizes the maximum leverage and the variance of the contrast
+
+---
+## 8. Variance-stabilizing transformations
+### Delta method
+
+A first-order Taylor expansion, $g(Y) \approx g(\mu) + g'(\mu)(Y - \mu)$, gives
+
+$$
+
+\operatorname{Var}\{g(Y)\mid x\} \approx [g'(\mu)]^2\,v(\mu).
+
+$$
+
+To stabilize, choose $g'(\mu) \propto 1/\sqrt{v(\mu)}$, then integrate.
+
+**$v(\mu) = c\mu^2$ leads to $g(y) = \log y$.** SD proportional to the mean means multiplicative errors, and the log turns them into additive errors.
+### Lognormal model $Y = \exp(a + bx + \tau Z)$
+
+Using $\mathbb{E}[e^{tZ}] = e^{t^2/2}$:
+
+$$
+
+\mathbb{E}[Y] = e^{a + bx + \tau^2/2}, \qquad \operatorname{Var}(Y) = \left(e^{\tau^2} - 1\right)(\mathbb{E}Y)^2.
+
+$$
+
+- **Original scale:** curved mean, spread that fans out with the mean, right-skewed.
+
+- **Log scale:** $\log Y \sim N(a + bx, \tau^2)$ **exactly**: linear mean, constant variance, normal errors. That's the full Gaussian linear model, so OLS is BLUE and the MLE, and $t$/$F$ inference is exact.
+### Back-transformation: median vs. mean
+
+- $e^{m(x)}$, where $m(x) = \mathbb{E}[\log Y \mid x]$, is the conditional **median** of $Y$. $\log Y$ is normal, so its median equals its mean, and the increasing map $\exp$ preserves medians.
+
+- It is **not** the mean: $\mathbb{E}[Y \mid x] = e^{m(x)}\,e^{\tau^2/2}$.
+
+- Jensen's inequality ($\exp$ is convex): $e^{\mathbb{E}[W]} < \mathbb{E}[e^W]$ for nonconstant $W$.
+
+- **Intuition:** the multiplicative error $e^{\tau Z}$ has median 1 but mean $e^{\tau^2/2} > 1$, because it's right-skewed.
+
+- To estimate the original-scale mean, multiply by $e^{\hat\tau^2/2}$.
+### Box–Cox family
+
+$$
+
+g_\lambda(y) = \frac{y^\lambda - 1}{\lambda}, \qquad g_0(y) = \log y.
+
+$$
+
+- The $\lambda = 0$ case is a limit **in $\lambda$**, with $y$ fixed. Write $y^\lambda = e^{\lambda\log y}$ and apply L'Hôpital: $\tfrac{d}{d\lambda}y^\lambda = y^\lambda\log y$, so the limit is $\log y$.
+
+- $g_\lambda$ stabilizes $v(\mu) \propto \mu^{2(1-\lambda)}$, since $g_\lambda'(\mu) \propto \mu^{\lambda-1}$.
+
+| $\lambda$ | Transformation | Stabilizes $v(\mu) \propto$ | Typical data |
+|---|---|---|---|
+| 1 | none | constant | already homoscedastic |
+| $\tfrac12$ | $\sqrt y$ | $\mu$ | Poisson-like counts |
+| 0 | $\log y$ | $\mu^2$ | multiplicative errors 
+
+
+### Requirements and limitations
+
+- **Key requirement:** $\operatorname{Var}(Y \mid x) = v(\mu(x))$. The variance must depend on $x$ **only through the mean**. Counterexample: a constant mean with $\operatorname{Var} = x^2$ can't be fixed by any $g$, because $g'(\mu)^2x^2$ still depends on $x$. Use WLS instead.
+
+- **It's an approximation that needs concentration:** $Y$ has to stay close to $\mu$ relative to how curved $g$ is. A finite support isn't the issue in itself: a binomial proportion with large $n$ works, but a single binary $Y$ never can, because any function on two points is affine.
+
+- **Exact stabilization** happens only when $g$ turns the model into a location family. The main case is $\log$ for a scale family $Y = \mu W$: then $\operatorname{Var}(\log Y) = \operatorname{Var}(\log W)$ (lognormal; Gamma with fixed shape). Poisson isn't a scale family, so it's only approximate.
+
+- **Domain:** $\log$ and powers need $y > 0$, and zeros cause trouble.
+
+- **One transformation changes the mean structure, the variance, and the distribution all at once.**
+
+- **Interpretation:** coefficients live on the transformed scale (under $\log$, effects are multiplicative), and back-transforming needs a correction.
+
+- It doesn't address correlated errors.
+### When to use it, and how to choose $\lambda$
+
+- **Signs:** a funnel shape in residuals vs. fitted values; a positive, right-skewed response spanning orders of magnitude; domain knowledge (counts → $\sqrt y$, multiplicative processes → $\log$).
+
+- **Choosing $\lambda$:** plot $\log(\text{SD})$ against $\log(\text{mean})$ across groups or bins. A slope of $s$ suggests $\lambda = 1 - s$. Or estimate it by maximum likelihood with `MASS::boxcox()`, then round to an interpretable value.
+
+- **Alternative:** WLS/GLS (§5), when the variances are known or modeled, including variance that isn't a function of the mean.
+---
+## 9. PCR vs. ridge in SVD coordinates
+### Setup
+
+Thin SVD $X = UDV^\top$, with $U^\top U = V^\top V = I$ and $D = \operatorname{diag}(d_j)$. Rotate to $\theta = V^\top\beta$ and $Z = U^\top Y$. Then $\mathbb{E}[Z] = D\theta$ and $\operatorname{Var}(Z) = \sigma^2 I$, and estimates map back by $\hat\beta = V\hat\theta$.
+### Why the ridge objective separates by direction
+
+- $\|b\|^2 = \|\theta\|^2$, because rotations preserve length.
+
+- $Xb = UD\theta$.
+
+- Split $Y$ into its part in $\operatorname{col}(U)$ and the orthogonal part. By Pythagoras, $\|Y - UD\theta\|^2 = \|Z - D\theta\|^2 + \text{const}$, using $\|Uw\| = \|w\|$.
+So
+
+$$
+
+\|Y - Xb\|^2 + \lambda\|b\|^2 = \sum_j\Big[(Z_j - d_j\theta_j)^2 + \lambda\theta_j^2\Big] + \text{const}.
+
+$$
+
+There are no cross terms, so each $\theta_j$ is minimized separately:
+
+$$
+
+\hat\theta_j^{\text{ridge}} = \frac{d_jZ_j}{d_j^2 + \lambda}.
+
+$$
+
+This works because the SVD makes **both** quadratic forms diagonal at once: $X^\top X = VD^2V^\top$ becomes $D^2$, and the penalty stays $I$.
+
+**Ridge is always well defined:**
+
+$$
+
+\hat\beta_{\text{ridge}} = (X^\top X + \lambda I)^{-1}X^\top Y.
+
+$$
+
+$X^\top X + \lambda I$ is invertible for any $\lambda > 0$, even when $X^\top X$ is singular (its eigenvalues are $d_j^2 + \lambda > 0$). So ridge has a unique solution even under exact collinearity. In practice, $\lambda$ is chosen by cross-validation, the same idea as PRESS (§6).
+### OLS variance by direction
+
+$$
+
+\hat\theta^{\text{OLS}} = D^{-1}Z, \qquad \operatorname{Var}(\hat\theta^{\text{OLS}}) = \sigma^2D^{-2}.
+
+$$
+
+Equivalently, $\sigma^2(X^\top X)^{-1} = \sigma^2VD^{-2}V^\top$. The coordinates are uncorrelated, and $\operatorname{Var}(\hat\theta_j) = \sigma^2/d_j^2$.
+
+- The $v_j$ are eigenvectors of $X^\top X$ with eigenvalues $d_j^2$.
+
+- A small $d_j$ means the data barely vary along $v_j$ (near collinearity), so $\theta_j$ is poorly estimated and has huge variance.
+
+- The total variance is $\sigma^2\sum_j 1/d_j^2$, and one tiny $d_j$ can dominate it.
+### How the three methods treat each direction
+
+| Method                        | $\hat\theta_j$             | Multiple of OLS                              |
+| ----------------------------- | -------------------------- | -------------------------------------------- |
+| OLS                           | $Z_j/d_j$                  | 1                                            |
+| PCR (keep the top directions) | $Z_j/d_j$ or $0$           | 1 or 0 (hard threshold)                      |
+| Ridge                         | $d_jZ_j/(d_j^2 + \lambda)$ | $d_j^2/(d_j^2 + \lambda)$ (smooth shrinkage) |
+
+- Ridge's shrinkage factor depends on the **singular value**, not on the size of the coefficient. It multiplies every value in a direction by the same factor.
+
+- Small-$d_j$ directions get shrunk most, because the penalty costs the same in every direction while the fit term changes with $\theta_j$ at a rate set by $d_j^2$.
+
+- Both PCR and ridge play down the low-information directions.
+### Bias, variance, and MSE for direction $j$ (general $d_j$, $\lambda$, $\sigma^2$)
+
+
+| Method | $\hat\theta_j$ | Bias | Variance | MSE |
+|---|---|---|---|---|
+| OLS | $Z_j/d_j$ | $0$ | $\dfrac{\sigma^2}{d_j^2}$ | $\dfrac{\sigma^2}{d_j^2}$ |
+| PCR (drop) | $0$ | $-\theta_j$ | $0$ | $\theta_j^2$ |
+| Ridge | $\dfrac{d_jZ_j}{d_j^2 + \lambda}$ | $-\dfrac{\lambda\,\theta_j}{d_j^2 + \lambda}$ | $\dfrac{d_j^2\sigma^2}{(d_j^2 + \lambda)^2}$ | $\dfrac{\lambda^2\theta_j^2 + d_j^2\sigma^2}{(d_j^2 + \lambda)^2}$ 
+
+
+- **Dropping a term gives squared bias equal to the square of what you dropped.** PCR's MSE is $\theta_j^2$, the same structure as Model B in Q1, where it was $\beta^2$.
+
+- **Ridge beats OLS iff**
+
+$$
+
+\theta_j^2 < \frac{\sigma^2}{d_j^2} + \frac{2\sigma^2}{\lambda}.
+
+$$
+
+  That's always a wider range than dropping, which needs $\theta_j^2 < \sigma^2/d_j^2$. Ridge pays less bias in exchange for a smaller cut in variance.
+
+- **In Q8** ($d_2 = 1$, $\lambda = 1$, $\sigma^2 = 1$): PCR wins at $\theta_2 = 0$, ridge at $\theta_2 = 1$, and OLS at $\theta_2 = 2$. Ridge's partial shrinkage can beat both extremes.
+### Why singular values alone can't decide
+
+Dropping direction $j$ beats OLS iff
+
+$$
+
+\theta_j^2 < \frac{\sigma^2}{d_j^2} \iff \frac{d_j|\theta_j|}{\sigma} < 1.
+
+$$
+
+That's a signal-to-noise condition. $d_j$ tells you how well the direction is measured, not how large its effect is. PCR selects directions from $X$ alone, so it can throw away a poorly measured direction that carries a large effect. Same rule as Q1: drop a parameter when its true size is smaller than the SD of its estimate.
