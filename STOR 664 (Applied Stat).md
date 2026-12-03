@@ -167,7 +167,7 @@ To construct a projection matrix onto $Col(X)$ we could use $P_{X}=X(X^{T}X)^{-1
 2. SVD (a little more stable than (1); take first $p$ columns of $U$ to make $Q$ since only first $p$ entries down diagonal of $\Sigma$ are nonzero)
 3. QR decomposition (directly gives us a $Q$ and $R$ will generally have nonzero entries on and above diagonal and 0's below diagonal)
 
-### Notes from Homework (to review before class)
+### Notes from Homework 1(to review before class)
 1. $Col(A)=\{ 0_{n} \}\implies A=0$
 2. $Col(AB)\subseteq Col(A)$
 3. For matrix $A\in \mathbb{R}^{nxm}$ we have $y\in Col(A)\implies y\in \{ Ax:x\in \mathbb{R}^{m} \}$
@@ -2290,3 +2290,240 @@ $$
 $$
 
 That's a signal-to-noise condition. $d_j$ tells you how well the direction is measured, not how large its effect is. PCR selects directions from $X$ alone, so it can throw away a poorly measured direction that carries a large effect. Same rule as Q1: drop a parameter when its true size is smaller than the SD of its estimate.
+
+## Homework 4 Takeaways
+
+Setting throughout: $y=X\beta+\epsilon$ with $\epsilon\sim N_{n}(0_{n},\sigma^{2}I_{n})$, $X\in\mathbb{R}^{n\times p}$, $rank(X)=p<n$. Write $\mu=X\beta$, $\hat{\beta}=(X^{T}X)^{-1}X^{T}y$, $\hat{\mu}=\hat{y}=P_{X}y$, $\hat{\epsilon}=(I-P_{X})y$, $s^{2}=\frac{||\hat{\epsilon}||_{2}^{2}}{n-p}$, and $v_{\gamma}=\gamma^{T}(X^{T}X)^{-1}\gamma$.
+
+Unlike Gauss–Markov, everything here **needs Gaussian errors**: the $t$, $F$, and $\chi^{2}$ distributions come from normality.
+
+### The Building Blocks: Two Independent Pieces
+- **Decomposition:**
+$$
+\hat{\mu}-\mu=P_{X}\epsilon,\qquad y-\hat{\mu}=(I-P_{X})\epsilon
+$$
+- **Independence:** $P_{X}\epsilon$ and $(I-P_{X})\epsilon$ are jointly normal with zero covariance, since $P_{X}(I-P_{X})=0$. Jointly normal + uncorrelated means independent. So $\hat{\beta}$ (a function of $P_{X}\epsilon$) $\perp\!\!\!\perp$ $s^{2}$ (a function of $(I-P_{X})\epsilon$).
+- **Chi-square pieces:**
+$$
+\frac{||\hat{\mu}-\mu||_{2}^{2}}{\sigma^{2}}\sim\chi^{2}_{p},\qquad \frac{(n-p)s^{2}}{\sigma^{2}}\sim\chi^{2}_{n-p}
+$$
+  The degrees of freedom are the dimensions of the subspaces: $p$ for $Col(X)$ and $n-p$ for $Col(X)^{\perp}$.
+- **Every $t$ and $F$ statistic in this homework is built from these.** A normal over an independent $\sqrt{ \chi^{2}/\text{d.o.f.} }$ gives a $t$; a ratio of independent $\chi^{2}$'s, each divided by its d.o.f., gives an $F$.
+
+### Confidence Regions for $\mu$ and $\beta$
+This is Steps 1–2 of the Scheffé construction: build a region for $\mu=\mathbb{E}[y]$, then push it forward to $\beta$.
+
+#### The Pivot
+$$
+\frac{||\hat{\mu}-\mu||_{2}^{2}/p}{s^{2}}\sim F_{p,n-p}
+$$
+This is a **pivot**: evaluated at the true $\mu$, its distribution doesn't depend on $\beta$ or $\sigma^{2}$. It's the same argument as the null distribution of an $F$ test, applied at the true parameter.
+
+#### The Two Regions
+With cutoff $c_{\alpha}=ps^{2}F^{-1}_{p,n-p}(1-\alpha)$:
+$$
+R_{\mu}(y)=\{ m\in Col(X):||m-\hat{\mu}||_{2}^{2}\leq c_{\alpha} \},\qquad R_{\beta}(y)=\{ b:(b-\hat{\beta})^{T}X^{T}X(b-\hat{\beta})\leq c_{\alpha} \}
+$$
+- $R_{\mu}$ is a **$p$-dimensional ball inside $Col(X)$**. It's drawn in $\mathbb{R}^{n}$ but is only $p$-dimensional because it lives in the column space. (With $n=3$, $p=2$, it's a flat disk in 3D.)
+- $R_{\beta}$ is an **ellipsoid** in coefficient space.
+- **They're the same region in different coordinates.** The key identity is
+$$
+||Xb-\hat{\mu}||_{2}^{2}=(b-\hat{\beta})^{T}X^{T}X(b-\hat{\beta}),
+$$
+  and $b\mapsto Xb$ is a bijection from $\mathbb{R}^{p}$ onto $Col(X)$ (full rank). So $\mu\in R_{\mu}\iff\beta\in R_{\beta}$, and **both have coverage exactly $1-\alpha$**.
+- The cutoff depends on the residual d.o.f. With few residual d.o.f., $F$ quantiles are huge and the regions are very wide.
+
+#### Shape of the Ellipsoid
+Write $X^{T}X=\sum_{k}\lambda_{k}u_{k}u_{k}^{T}$ (eigen-decomposition; with the SVD $X=UDV^{T}$, $\lambda_{k}=d_{k}^{2}$ and $u_{k}=v_{k}$). The axes point along the $u_{k}$ with half-lengths $\sqrt{ c_{\alpha}/\lambda_{k} }$.
+- **Long axes = small eigenvalues = poorly determined directions** (near collinearity). Same geometry as PCR/ridge: $\mathrm{Var}$ in direction $v_{k}$ is $\sigma^{2}/d_{k}^{2}$.
+- When $X^{T}X$ isn't diagonal, the ellipsoid is **tilted**, reflecting correlation between the coefficient estimates.
+
+### Pushing Forward to $\gamma^{T}\beta$: Scheffé
+This is Step 3: push the region for $\beta$ forward through $g(b)=\gamma^{T}b$. The image $g(R_{\beta})$ is the "shadow" of the ellipsoid onto the direction $\gamma$.
+
+#### The Shadow is an Interval
+- **Cauchy–Schwarz bound:** $|\gamma^{T}(b-\hat{\beta})|\leq\sqrt{ c_{\alpha}v_{\gamma} }$ for every $b\in R_{\beta}$.
+- **The bound is attained** at
+$$
+b_{\pm}=\hat{\beta}\pm\sqrt{ \frac{c_{\alpha}}{v_{\gamma}} }(X^{T}X)^{-1}\gamma,
+$$
+  which lie on the boundary: $(b_{\pm}-\hat{\beta})^{T}X^{T}X(b_{\pm}-\hat{\beta})=\frac{c_{\alpha}}{v_{\gamma}}\gamma^{T}(X^{T}X)^{-1}\gamma=c_{\alpha}$.
+- So $g(R_{\beta})=\{\gamma^{T}\hat{\beta}\pm\sqrt{ c_{\alpha}v_{\gamma} }\}$.
+
+#### Scheffé's Formula
+Substituting $c_{\alpha}$:
+$$
+\gamma^{T}\hat{\beta}\pm\sqrt{ pF_{p,n-p}^{-1}(1-\alpha)s^{2}\gamma^{T}(X^{T}X)^{-1}\gamma }
+$$
+That's the usual $\widehat{SE}(\gamma^{T}\hat{\beta})=s\sqrt{ v_{\gamma} }$ with the $t$ multiplier replaced by $\sqrt{ pF^{-1}_{p,n-p}(1-\alpha) }$.
+
+If you only care about $\gamma$'s in a $q$-dimensional subspace, the multiplier becomes $\sqrt{ qF^{-1}_{q,n-p}(1-\alpha) }$.
+
+#### Why the Coverage is Simultaneous
+- If $\beta\in R_{\beta}$, then $g(\beta)\in g(R_{\beta})$ for **every** $g$, so $\gamma^{T}\beta$ is in its interval for every $\gamma$ at once:
+$$
+\mathbb{P}\left( \gamma^{T}\beta\in g_{\gamma}(R_{\beta})\;\forall\gamma\neq0 \right)\geq\mathbb{P}(\beta\in R_{\beta})=1-\alpha
+$$
+- **No union bound is needed:** all (infinitely many) intervals are implied by **one** event, the ellipsoid covering $\beta$.
+- **Why "$\geq$" and not "$=$":** the converse fails. For $p>1$, a shadow can cover $\gamma^{T}\beta$ even when the ellipsoid misses $\beta$. In 2D, the coordinate shadows rebuild a rectangle, not the ellipse, and the corners of the rectangle are where $g(\beta)\in g(R)$ but $\beta\notin R$. Projecting to one dimension loses information, unlike the bijection between $R_{\mu}$ and $R_{\beta}$.
+- **It protects data-chosen directions.** The guarantee holds for all $\gamma$ on one event, so it still holds for a $\gamma$ picked after looking at the data. Ordinary and Bonferroni intervals don't have this protection.
+
+#### Shadow vs. Slice
+The range of $b_{1}$ over the whole ellipsoid (shadow) is **wider** than its range along the slice $b_{2}=\hat{\beta}_{2}$:
+$$
+\text{shadow: }\hat{\beta}_{1}\pm\sqrt{ c_{\alpha}\left[ (X^{T}X)^{-1} \right]_{11} },\qquad\text{slice: }\hat{\beta}_{1}\pm\sqrt{ \frac{c_{\alpha}}{(X^{T}X)_{11}} }
+$$
+and $\left[ (X^{T}X)^{-1} \right]_{11}\geq\frac{1}{(X^{T}X)_{11}}$, with equality iff the first column is orthogonal to the others. The slice pretends the other coefficients are known; the shadow accounts for their uncertainty.
+
+### Inference for One Linear Functional $\gamma^{T}\beta$
+- **Estimate and standard error:** $\gamma^{T}\hat{\beta}$ and $\widehat{SE}(\gamma^{T}\hat{\beta})=s\sqrt{ v_{\gamma} }$.
+- **Pivot and CI:**
+$$
+\frac{\gamma^{T}\hat{\beta}-\gamma^{T}\beta}{s\sqrt{ v_{\gamma} }}\sim t_{n-p}\implies\gamma^{T}\hat{\beta}\pm t_{n-p}^{-1}\left( 1-\frac{\alpha}{2} \right)s\sqrt{ v_{\gamma} }
+$$
+- **Single coefficient:** $\gamma=e_{j}$, so $\widehat{SE}=s\sqrt{ e_{j}^{T}(X^{T}X)^{-1}e_{j} }$.
+- **Differences between two settings:** the difference in expected response between design rows $x_{a}$ and $x_{b}$ is $(x_{a}-x_{b})^{T}\beta$, so $\gamma=x_{a}-x_{b}$. Terms that take the same value at both settings cancel.
+- **Interpret in units:** a slope CI says how much the mean response changes per unit increase in the predictor, in the response's units.
+
+### Confidence Interval for the Mean vs. Prediction Interval for a New Response
+Two different targets at a new covariate vector $x_{*}$:
+- the **mean** $\mu_{*}=x_{*}^{T}\beta$ (a fixed parameter)
+- a **new response** $y_{*}=x_{*}^{T}\beta+\epsilon_{*}$, with $\epsilon_{*}\sim N(0,\sigma^{2})$ and $\epsilon_{*}\perp\!\!\!\perp y$
+
+Both use the same point estimate $\hat{\mu}_{*}=x_{*}^{T}\hat{\beta}$ and $v_{x_{*}}=x_{*}^{T}(X^{T}X)^{-1}x_{*}$, which is the **leverage of the new point**.
+
+#### Prediction Error Decomposition
+$$
+y_{*}-\hat{\mu}_{*}=\underbrace{\epsilon_{*}}_{\text{future error}}-\underbrace{x_{*}^{T}(\hat{\beta}-\beta)}_{\text{estimation error}}
+$$
+- The two terms are independent: $\epsilon_{*}$ is independent of the training data, and the estimation error is a function of the training data.
+- So $y_{*}-\hat{\mu}_{*}\sim N\left( 0,\sigma^{2}(1+v_{x_{*}}) \right)$.
+- **If the target is $\mu_{*}$, the $\epsilon_{*}$ term is missing**, so the variance is just $\sigma^{2}v_{x_{*}}$. Same structure as MSPE: irreducible error + estimation variance.
+
+#### The Intervals
+$y_{*}-\hat{\mu}_{*}\perp\!\!\!\perp s^{2}$, since $\hat{\beta}\perp\!\!\!\perp s^{2}$ and $\epsilon_{*}$ is independent of all the training data. So the $t$ pivots give:
+
+| Target | Interval |
+|---|---|
+| Mean $\mu_{*}$ (CI) | $\hat{\mu}_{*}\pm t_{n-p}^{-1}\left( 1-\frac{\alpha}{2} \right)\sqrt{ s^{2}v_{x_{*}} }$ |
+| New response $y_{*}$ (PI) | $\hat{\mu}_{*}\pm t_{n-p}^{-1}\left( 1-\frac{\alpha}{2} \right)\sqrt{ s^{2}v_{x_{*}}+s^{2} }$ |
+
+- **Same center, different widths.** In the PI, $s^{2}v_{x_{*}}$ comes from uncertainty in $\beta$, and the extra $s^{2}$ comes from uncertainty in $\epsilon_{*}$. The PI is always wider.
+- **Which to use:** a question about the *average* response at $x_{*}$ → CI. A question about the *next individual* observation → PI.
+- **Simple regression:** $v_{x_{*}}=\frac{1}{n}+\frac{(x-\bar{x})^{2}}{S_{xx}}$, so both intervals are narrowest at $\bar{x}$ and flare out away from it.
+
+#### What the Coverage Means
+- The prediction-coverage event is $\{ y_{*}\in PI(y) \}$. Its probability is taken over **both** the training responses $y$ and the new $y_{*}$.
+- It is **not** a guarantee conditional on the particular training data you observed. Given a specific $y$, the conditional coverage depends on how close that $\hat{\beta}$ happened to be to $\beta$.
+
+#### More Data
+If the design is replicated $r$ times and $r\to\infty$:
+- $v_{x_{*}}\to0$ (since $(X^{T}X)^{-1}$ shrinks like $\frac{1}{r}$), and the $t$ quantile → the normal quantile.
+- **CI width → 0**: the mean becomes known exactly.
+- **PI width → $2\Phi^{-1}\left( 1-\frac{\alpha}{2} \right)\sigma$**, not 0: more training data can't remove the new observation's own noise.
+
+#### Pointwise vs. Simultaneous
+- A CI computed separately at each $x$ is **pointwise**: each has $1-\alpha$ coverage on its own, but the collection doesn't cover the whole true line simultaneously with probability $1-\alpha$.
+- A **simultaneous band** for the whole regression line uses the Scheffé multiplier: $\hat{\mu}(x)\pm\sqrt{ pF^{-1}_{p,n-p}(1-\alpha)s^{2}v_{x} }$ (the Working–Hotelling band).
+
+#### Extrapolation
+An interval at an $x$ outside the observed design range is only trustworthy if the **model form still holds there** (e.g., the relationship stays linear). The data can't check this, since there are no observations there.
+
+### General Linear Hypotheses: $F$ Tests
+
+#### Two Equivalent Forms
+To test $H_{0}:C\beta=0_{q}$ with $C\in\mathbb{R}^{q\times p}$ full row rank and $Col(K)=\mathcal{N}(C)$:
+$$
+F=\frac{y^{T}(P_{X}-P_{XK})y/q}{y^{T}(I-P_{X})y/(n-p)}=\frac{(RSS_{R}-RSS)/q}{RSS/(n-p)}=\frac{(C\hat{\beta})^{T}\left[ C(X^{T}X)^{-1}C^{T} \right]^{-1}(C\hat{\beta})/q}{s^{2}}\overset{H_{0}}{\sim}F_{q,n-p}
+$$
+Reject if $F>F^{-1}_{q,n-p}(1-\alpha)$. In the last form, $\sigma^{2}C(X^{T}X)^{-1}C^{T}=\mathrm{Var}(C\hat{\beta})$, so the numerator measures $C\hat{\beta}$ in the metric of its own covariance.
+
+#### Degrees of Freedom
+- **Numerator d.o.f. $q$** = number of restrictions.
+- **Denominator d.o.f. $n-p$** = residual d.o.f. of the **full** model used for $s^{2}$. Fitting a bigger full model (e.g., adding a quadratic term) uses up another d.o.f., even if you only test the linear part.
+
+#### One Restriction: $F=t^{2}$
+With $q=1$, the $F$ statistic is the square of the $t$ statistic, and $t_{n-p}^{2}\overset{d}{=}F_{1,n-p}$. The two-sided $t$ test and the $F$ test are the **same test** with the same power ($\lambda=\delta^{2}$, see Power below).
+
+This does **not** extend to $q>1$: a joint test of several restrictions isn't equivalent to any single coefficient's $t$ test. It tests a different hypothesis.
+
+#### What a Joint Null Means
+Testing that all non-intercept coefficients are 0 tests whether the **expected response is the same at every design setting**. In a grouped design that's "all group means are equal."
+
+#### Orthogonal Polynomial Coding
+For equally spaced levels with equal replication, code the predictor so the columns are orthogonal. For three levels: center and scale to $z\in\{ -1,0,1 \}$, then use $z$ (linear) and $3z^{2}-2\in\{ 1,-2,1 \}$ (quadratic).
+- $X^{T}X$ is **diagonal**, so the coefficient estimates are uncorrelated, each $\widehat{SE}(\hat{\beta}_{j})=\frac{s}{\sqrt{ (X^{T}X)_{jj} }}$, and the linear and curvature tests separate cleanly.
+- Dropping the quadratic term doesn't change the linear estimate (the orthogonality benefit from the cell-means designs).
+- The $t$ test on the quadratic coefficient is a **test for curvature**.
+
+### Power and Sample Size
+**Power** = $\mathbb{P}(\text{reject }H_{0})$ under a specific alternative. The critical value always comes from the **central (null)** distribution; the power comes from the **noncentral** distribution under the alternative.
+
+#### Power of the $t$ Test for $\gamma^{T}\beta$
+To test $H_{0}:\gamma^{T}\beta=0$ two-sided with $T=\frac{\gamma^{T}\hat{\beta}}{s\sqrt{ v_{\gamma} }}$: under a true value $\gamma^{T}\beta$,
+$$
+T\sim t_{n-p}(\delta),\qquad\delta=\frac{\gamma^{T}\beta}{\sigma\sqrt{ v_{\gamma} }}=\frac{\gamma^{T}\beta}{SE(\gamma^{T}\hat{\beta})}
+$$
+This uses the noncentral $t$ with $W=\frac{\gamma^{T}\hat{\beta}}{\sigma\sqrt{ v_{\gamma} }}\sim N_{1}(\delta,1)$ and $V=\frac{(n-p)s^{2}}{\sigma^{2}}\sim\chi^{2}_{n-p}$, $W\perp\!\!\!\perp V$. For a slope in simple regression, $\delta=\frac{b\sqrt{ S_{xx} }}{\sigma}$.
+
+The power function is
+$$
+\pi(b)=\mathbb{P}\left( T\geq t_{n-p}^{-1}\left( 1-\frac{\alpha}{2} \right) \right)+\mathbb{P}\left( T\leq t_{n-p}^{-1}\left( \frac{\alpha}{2} \right) \right),\qquad T\sim t_{n-p}(\delta)
+$$
+In R: `pt(crit, nu, ncp = delta, lower.tail = FALSE) + pt(-crit, nu, ncp = delta)`.
+- **Power at $b=0$ is $\alpha$**: at the null, rejection probability is the size of the test.
+- **Symmetric in $b$**: $t_{n-p}(-\delta)$ is the mirror image of $t_{n-p}(\delta)$, and the rejection region is symmetric.
+- **Power is a function, not a number.** The alternative $\beta\neq0$ is composite, so power can only be reported at a specified effect size (and design).
+- **The other coefficients don't matter**: they don't appear in $\delta$.
+- **Sample size enters through $X^{T}X$**: more data → larger entries of $X^{T}X$ → smaller $v_{\gamma}$ → larger $|\delta|$ → more power.
+- **Planning with $\sigma$:** you plug in a guess of $\sigma$ to compute power, but that doesn't make $\sigma$ known to the test, which still estimates it with $s$ (hence $t$, not normal).
+
+#### Power of the $F$ Test
+Under an alternative, $F\sim F_{q,n-p}(\lambda)$: a noncentral $\chi^{2}_{q}(\lambda)$ over an independent $\chi^{2}_{n-p}$, each divided by its d.o.f. Two equivalent forms of the noncentrality:
+$$
+\lambda=\frac{\mu^{T}(P_{X}-P_{XK})\mu}{\sigma^{2}}=\frac{(C\beta)^{T}\left[ C(X^{T}X)^{-1}C^{T} \right]^{-1}(C\beta)}{\sigma^{2}}=(C\beta)^{T}\mathrm{Var}(C\hat{\beta})^{-1}(C\beta)
+$$
+- **First form:** pick any $\tilde{\beta}$ with the alternative's value of $C\beta$ and plug in $\mu=X\tilde{\beta}$. The parts of $\beta$ left free get killed by the quadratic form.
+- **Second form, derivation:** $W=\left[ C(X^{T}X)^{-1}C^{T} \right]^{-1/2}C\hat{\beta}/\sigma\sim N_{q}(\xi,I_{q})$, so $||W||_{2}^{2}\sim\chi^{2}_{q}(||\xi||_{2}^{2})$, and it's independent of $s^{2}$ by the building blocks.
+
+Power $=\mathbb{P}\left( F>F^{-1}_{q,n-p}(1-\alpha) \right)$ with $F\sim F_{q,n-p}(\lambda)$. In R: `pf(crit, q, nu, ncp = lambda, lower.tail = FALSE)`.
+
+(This $\lambda$ is the noncentrality parameter, unrelated to the ridge or Box–Cox $\lambda$.)
+
+#### What Drives Power
+- **$\lambda$ is a squared Mahalanobis distance** of $C\beta$ from the null, measured with the covariance of its estimator, **not the Euclidean distance**. Two alternatives equally far from 0 in coefficient coordinates can have very different power if $C(X^{T}X)^{-1}C^{T}$ isn't a multiple of $I$: deviations in precisely estimated directions are easier to detect. For one restriction, $\lambda=\delta^{2}$.
+- **One-way ANOVA** with $k$ groups of $m$: $\lambda=\frac{m\sum_{i}(\mu_{i}-\bar{\mu})^{2}}{\sigma^{2}}$.
+- **Effect size and noise enter only through effect$/\sigma$.** Doubling both the effect and $\sigma$ leaves power unchanged.
+
+| Change | Effect on power | Why |
+|---|---|---|
+| Larger true effect | ↑ | $\lambda$ (or $\lvert\delta\rvert$) grows |
+| More observations | ↑ | $\lambda$ grows roughly linearly in $n$; residual d.o.f. also grow |
+| Larger $\sigma$ | ↓ | $\lambda\propto\frac{1}{\sigma^{2}}$ |
+| Smaller $\alpha$ | ↓ | larger critical value |
+| Effect $=0$ | $=\alpha$ | the null is true |
+
+#### Power Analysis (Sample Size)
+Increase the replication until power reaches the target (e.g., 80%). At each step update **both** the noncentrality (grows with $n$) **and** the residual d.o.f. Report the smallest sufficient size and check that one fewer falls short.
+
+#### Design and Power
+Spreading the design points out increases $S_{xx}$, which shrinks $\mathrm{Var}(\hat{\beta}_{1})=\frac{\sigma^{2}}{S_{xx}}$, raises $|\delta|$, and increases power. Reasons it might be undesirable anyway:
+- the linear model may not hold over the wider range (curvature)
+- the extreme settings may be infeasible, costly, or unsafe
+- you may need intermediate points to check the model or to make predictions there
+- a design with only two distinct points can't detect curvature at all
+
+### Multiple Comparisons: Ordinary vs. Bonferroni vs. Scheffé
+For $K$ prespecified targets $\gamma_{k}^{T}\beta$, each interval is $\gamma_{k}^{T}\hat{\beta}\pm(\text{multiplier})\cdot s\sqrt{ v_{\gamma_{k}} }$. The **FWER** is the probability that at least one statement in the family is false.
+
+| Procedure | Multiplier | Guarantee |
+|---|---|---|
+| Ordinary | $t_{n-p}^{-1}\left( 1-\frac{\alpha}{2} \right)$ | each interval covers with prob. $1-\alpha$ **individually** |
+| Bonferroni | $t_{n-p}^{-1}\left( 1-\frac{\alpha_{0}}{2K} \right)$ | all $K$ prespecified targets jointly, $FWER\leq\alpha_{0}$ (union bound) |
+| Scheffé | $\sqrt{ pF^{-1}_{p,n-p}(1-\alpha) }$ | **every** $\gamma$ jointly, including data-chosen ones, prob. $\geq1-\alpha$ |
+
+- **Ordinary intervals don't guarantee joint coverage.** By the union bound, the probability that all $K$ cover is only guaranteed to be $\geq1-K\alpha$, which is well below $1-\alpha$.
+- **Bonferroni** grows with $K$ and only protects targets fixed in advance. As $K\to\infty$ the intervals become useless. Geometrically, Bonferroni builds a (hyper)rectangle around the confidence region.
+- **Scheffé** doesn't depend on $K$: it covers a set $\Gamma$ of any size, even infinite. It's usually widest for a few targets, but can beat Bonferroni when $K$ is large or when directions are chosen after looking at the data.
+- **Restricting Scheffé to a few targets doesn't make their joint coverage exactly $1-\alpha$.** It's conservative: the coverage is $\geq1-\alpha$, usually more, because the guarantee was built for all directions.
+- For a few targets, the usual width ordering is ordinary < Bonferroni < Scheffé.
